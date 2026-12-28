@@ -81,6 +81,7 @@
         <!-- More info: com.liskovsoft.leanbackassistant.utils.AppUtil -->
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"
+            android:theme="@style/App.Theme.Leanback.Splash"
             android:exported="true"
             android:launchMode="singleInstance"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
@@ -175,6 +176,7 @@
 
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity"
+            android:theme="@style/App.Theme.Leanback.Feed"
             android:launchMode="singleInstance"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
             android:screenOrientation="unspecified"/>
@@ -320,6 +322,16 @@
             android:screenOrientation="unspecified"/>
 
         <!-- END Launchers -->
+        <!-- Сторож обновлений спрашивает здесь, запустилась ли новая версия. -->
+        <provider
+            android:name="dev.altergo.alive.Alive"
+            android:authorities="${applicationId}.alive"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <meta-data
+                android:name="window"
+                android:value="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" />
+        </provider>
     </application>
 
 </manifest>

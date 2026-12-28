@@ -75,6 +75,10 @@ public class PlaybackActivity extends LeanbackActivity {
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (followFinger(event)) {
+            return true;
+        }
+
         if (mPlaybackFragment != null) {
             mPlaybackFragment.onDispatchGenericMotionEvent(event);
         }

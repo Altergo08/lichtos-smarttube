@@ -11,4 +11,10 @@ public class ShortsCardPresenter extends VideoCardPresenter {
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
         return GridFragmentHelper.getCardDimensPx(context, R.dimen.shorts_card_width, R.dimen.shorts_card_height, MainUIData.instance(context).getVideoGridScale());
     }
+
+    /** Ярлык «SHORTS» на каждом коротком ролике ничего не добавляет: их и так видно по форме. */
+    @Override
+    protected boolean isBadgeEnabled() {
+        return false;
+    }
 }

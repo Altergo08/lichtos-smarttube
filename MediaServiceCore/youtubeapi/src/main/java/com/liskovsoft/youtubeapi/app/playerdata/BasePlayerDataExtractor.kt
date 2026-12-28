@@ -1,6 +1,6 @@
 package com.liskovsoft.youtubeapi.app.playerdata
 
-import com.eclipsesource.v8.V8ScriptExecutionException
+import com.liskovsoft.googlecommon.common.js.JsPageException
 import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper
 import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.youtubeapi.app.nsigsolver.common.YouTubeInfoExtractor
@@ -155,7 +155,7 @@ internal abstract class BasePlayerDataExtractor(override val playerUrl: String):
                 val result = createClientPlaybackNonce()
                 if (result == null)
                     cpnCode = null
-            } catch (_: V8ScriptExecutionException) {
+            } catch (_: JsPageException) {
                 cpnCode = null
             }
         }

@@ -33,10 +33,7 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
 
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
-        appendAutoUpdateSwitch(settingsPresenter);
-
-        appendUpdateCheckButton(settingsPresenter);
-
+        // Официальная версия не встанет поверх нашей: подпись другая
         appendInstallBridge(settingsPresenter);
 
         settingsPresenter.showDialog(mainTitle);

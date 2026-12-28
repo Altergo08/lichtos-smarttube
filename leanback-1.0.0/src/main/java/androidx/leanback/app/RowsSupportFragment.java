@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import androidx.leanback.R;
 import androidx.leanback.widget.BaseOnItemViewClickedListener;
 import androidx.leanback.widget.BaseOnItemViewSelectedListener;
+import androidx.leanback.widget.GridWarmer;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.ItemBridgeAdapter;
 import androidx.leanback.widget.ListRowPresenter;
@@ -297,6 +298,9 @@ public class RowsSupportFragment extends BaseRowSupportFragment implements
         getVerticalGridView().setSaveChildrenPolicy(VerticalGridView.SAVE_LIMITED_CHILD);
 
         setAlignment(mAlignedTop);
+
+        // В плеере ряды прячутся за краем экрана, там лишний ряд сбил бы их расчёт
+        GridWarmer.attach(getVerticalGridView(), !(getParentFragment() instanceof PlaybackSupportFragment));
 
         mRecycledViewPool = null;
         mPresenterMapper = null;

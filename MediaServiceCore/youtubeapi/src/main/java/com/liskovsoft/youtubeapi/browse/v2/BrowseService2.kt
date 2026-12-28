@@ -14,6 +14,9 @@ import com.liskovsoft.youtubeapi.next.v2.gen.getItems
 import com.liskovsoft.youtubeapi.next.v2.gen.getContinuationToken
 import com.liskovsoft.youtubeapi.next.v2.gen.getShelves
 
+/** Сколько рядов брать у каждого раздела для запасной главной */
+private const val POPULAR_ROWS = 3
+
 internal open class BrowseService2 {
     private val mBrowseApi = RetrofitHelper.create(BrowseApi::class.java)
 
@@ -30,8 +33,21 @@ internal open class BrowseService2 {
         //
         //return Pair(rows, null)
 
-        return getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_HOME)
+        val home = getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_HOME)
+
+        return if (home?.first.hasVideos()) home else getPopular() ?: home
     }
+
+    /** Без входа в аккаунт YouTube порой присылает главную без единого ролика. Тогда её собираем из открытых разделов. */
+    private fun getPopular(): Pair<List<MediaGroup?>?, String?>? {
+        val sections = listOf(getGaming(), getMusic(), getSports()).map { it?.first.orEmpty().filter { row -> listOf(row).hasVideos() } }
+        // По ряду из каждого раздела по очереди, чтобы игры не вытеснили остальное
+        val mixed = (0 until POPULAR_ROWS).flatMap { i -> sections.mapNotNull { it.getOrNull(i) } }
+
+        return if (mixed.isEmpty()) null else Pair(mixed, null)
+    }
+
+    private fun List<MediaGroup?>?.hasVideos() = this?.any { row -> row?.mediaItems?.any { it?.videoId != null } == true } == true
 
     fun getTrending(): List<MediaGroup?>? {
         return getBrowseRowsWeb(BrowseApiHelper.getTrendingQuery(AppClient.WEB), MediaGroup.TYPE_TRENDING)

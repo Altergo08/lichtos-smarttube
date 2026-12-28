@@ -12,6 +12,7 @@
     <style name="GridViewStyle" parent="Widget.Leanback.GridItems.VerticalGridView">
         <item name="android:horizontalSpacing">@dimen/grid_item_horizontal_spacing</item>
         <item name="android:verticalSpacing">@dimen/grid_item_vertical_spacing</item>
+        <item name="android:paddingEnd">20dp</item>
     </style>
 
     <!-- Increase spacing between items in RowView -->
@@ -22,6 +23,7 @@
     <!-- Decrease header spacing in BrowseView -->
     <style name="BrowseHeaderStyle" parent="Widget.Leanback.Headers.VerticalGridView">
         <item name="android:verticalSpacing">@dimen/browse_headers_vertical_spacing</item>
+        <item name="android:paddingStart">16dp</item>
     </style>
 
     <!-- Color scheme: Teal (Default) -->
@@ -45,6 +47,15 @@
         <!-- Fix 'screen off' mode on some devices? -->
         <item tools:targetApi="18" name="android:windowOverscan">true</item>
         <item name="android:windowContentOverlay">@null</item>
+    </style>
+    <!-- Пока программа загружается, под ней видна плитка главного экрана, а не пустое тёмное окно -->
+    <style name="App.Theme.Leanback.Splash" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+    <style name="App.Theme.Leanback.Feed" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowDisablePreview">true</item>
     </style>
     <style name="App.Theme.Leanback.Browse" parent="Theme.Leanback.Browse">
         <item name="android:windowBackground">@color/shelf_background_dark</item>

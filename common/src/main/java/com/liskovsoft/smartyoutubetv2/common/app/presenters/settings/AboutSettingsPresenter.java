@@ -44,13 +44,8 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
 
         String country = LocaleUtility.getCurrentLocale(getContext()).getCountry();
 
-        appendUpdateCheckButton(settingsPresenter);
-
-        appendAutoUpdateSwitch(settingsPresenter);
-
+        // Официальная версия не встанет поверх нашей: подпись другая
         appendUpdateChangelogButton(settingsPresenter);
-
-        appendUpdateSource(settingsPresenter);
 
         appendInstallBridge(settingsPresenter);
 

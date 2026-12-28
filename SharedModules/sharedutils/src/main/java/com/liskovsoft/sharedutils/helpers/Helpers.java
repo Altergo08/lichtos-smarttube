@@ -554,7 +554,8 @@ public final class Helpers {
     //}
 
     public static boolean isATVChannelsSupported(Context context) {
-        return VERSION.SDK_INT >= 26 && isAndroidTVLauncher(context);
+        // Наш главный экран тоже показывает ролики из телевизионной базы.
+        return VERSION.SDK_INT >= 26 && (isAndroidTVLauncher(context) || isPackageExists(context, "dev.altergo.tvhome"));
     }
 
     public static boolean isATVRecommendationsSupported(Context context) {

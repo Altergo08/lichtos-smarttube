@@ -36,7 +36,6 @@ public class UpdateChannelsTask {
             try {
                 updateOrPublishChannel(mService.getSubscriptionsPlaylist());
                 updateOrPublishChannel(mService.getRecommendedPlaylist());
-                updateOrPublishChannel(mService.getHistoryPlaylist());
             } catch (Exception e) {
                 Log.e(TAG, e.getMessage());
                 e.printStackTrace();

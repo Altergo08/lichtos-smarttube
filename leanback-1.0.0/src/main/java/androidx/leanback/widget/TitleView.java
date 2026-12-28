@@ -178,7 +178,7 @@ public class TitleView extends FrameLayout implements TitleViewAdapter.Provider 
      * Enables or disables any view animations.
      */
     public void enableAnimation(boolean enable) {
-        mSearchOrbView.enableOrbColorAnimation(enable && mSearchOrbView.hasFocus());
+        // Кнопка поиска не мигает: фокус и так виден по цвету
     }
 
     /**

@@ -2,10 +2,12 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.vineyard;
 
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.graphics.Outline;
 import android.util.AttributeSet;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
@@ -31,6 +33,13 @@ public class TagCardView extends BaseCardView {
         setFocusableInTouchMode(false);
         setCardType(CARD_TYPE_MAIN_ONLY);
         setBackgroundResource(R.color.primary_light);
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), view.getHeight() / 2f);
+            }
+        });
+        setClipToOutline(true);
 
         LayoutInflater inflater = LayoutInflater.from(getContext());
         View view = inflater.inflate(R.layout.view_tag_card, this);

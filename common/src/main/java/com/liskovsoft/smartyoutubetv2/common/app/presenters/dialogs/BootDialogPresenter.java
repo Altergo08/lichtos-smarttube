@@ -30,14 +30,7 @@ public class BootDialogPresenter extends BasePresenter<Void> {
     //}
 
     public void start() {
-        startUpdatePresenter();
-    }
-
-    private void startUpdatePresenter() {
-        AppUpdatePresenter updatePresenter = AppUpdatePresenter.instance(getContext());
-        //updatePresenter.setOnDone(this::startBridgePresenter);
-        updatePresenter.start(false);
-        //updatePresenter.unhold();
+        // Обновления автора подписаны его ключом и поверх нашей сборки не встанут
     }
 
     //private void startBackupPresenter() {

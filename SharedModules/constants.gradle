@@ -20,8 +20,8 @@ project.ext {
     // - Backup/restore can access to the external directory
     // - Disabled auto start of the background service (e.g. remote control service)
     targetSdkVersion = 27 // 29 latest with lecacy storage access, 27 - latest with mouse dpad emulaton
-    compileSdkVersion = 34
-    buildToolsVersion = '30.0.3'
+    compileSdkVersion = 36
+    buildToolsVersion = '36.0.0'
     //gradleVersion = '6.9.1' // https://developer.android.com/studio/releases/gradle-plugin#updating-gradle
     //androidGradleVersion = '4.0.0+' // last version compatible with IntellJ 2020.3
     
@@ -116,8 +116,6 @@ project.ext {
     duktapeVersion = '1.1.0' // old one contains more *.so binaries and has smaller size than 1.2.0
     quickjsVersion = '0.9.0' // duktape fork?
     rhinoVersion = '1.7.13' // latest for Android 4,5,6
-    j2v8Version = '6.2.1'
-    //j2v8Version = '6.2.0' // latest for Android 4
     
     // My commons-io deps (Android 4.3 fix)
     commonsLangVersion = '3.11'
@@ -139,7 +137,6 @@ project.ext {
     phoenixVersion = '3.0.0'
     netcipherVersion = '2.1.0'
     
-    florianingerlRegexVersion = '1.1.11'
     webkitVersion = '1.11.0' // Latest with Android 4.4 support
     nanojsonVersion = '1.7'
     conscryptVersion = '2.5.3'

@@ -12,7 +12,8 @@
         android:layout_width="@dimen/settings_image_size"
         android:layout_height="@dimen/settings_image_size"
         android:layout_gravity="center"
-        android:layout_margin="@dimen/settings_image_padding"
+        android:layout_marginTop="@dimen/settings_image_top"
+        android:layout_marginBottom="@dimen/settings_image_bottom"
         android:visibility="invisible"
         tools:ignore="ContentDescription"/>
     <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.MarqueeTextViewCompat
@@ -22,6 +23,8 @@
         android:layout_gravity="center"
         android:layout_width="@dimen/settings_card_width"
         android:layout_height="wrap_content"
-        android:padding="@dimen/lb_basic_card_info_padding"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="16dp"
         android:textAlignment="center"/>
 </LinearLayout>

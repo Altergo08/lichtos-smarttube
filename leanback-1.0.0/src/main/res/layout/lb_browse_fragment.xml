@@ -40,13 +40,9 @@
                 android:layout_height="match_parent" />
 
         </androidx.leanback.widget.BrowseRowsFrameLayout>
-
-        <!-- Padding needed for shadow -->
         <FrameLayout
             android:id="@+id/browse_headers_dock"
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingEnd="50dp" />
+            android:layout_height="match_parent" />
     </androidx.leanback.widget.BrowseFrameLayout>
 </FrameLayout>

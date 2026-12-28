@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.text.Layout;
 import android.text.TextUtils.TruncateAt;
@@ -37,9 +38,9 @@ public class MarqueeTextViewCompat extends TextView {
 
     private int mFps = 60;
 
-    private boolean mIsTextFullyVisible = true;
-
     /*
+     * Живёт только пока текст бежит: вторая надпись на каждой карточке удваивала цену её создания.
+     *
      * Create an internal TextView to ensure the actual text occupies the same space
      * as displayed in TextView. Calculating text length using paint may not match
      * the actual width when rendered in TextView, which can cause the text to be
@@ -116,17 +117,6 @@ public class MarqueeTextViewCompat extends TextView {
             mSpeed = dpToPx(DEFAULT_SPEED, getContext());
         }
 
-        mTextView = new TextView(getContext(), attrs);
-        mTextView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        mTextView.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        mTextView.setMaxLines(1);
-        mTextView.setMaxWidth(Integer.MAX_VALUE);
-        mTextView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        mTextView.setEllipsize(TruncateAt.END);
-
         super.setEllipsize(TruncateAt.END); // Important: disable marquee on the container view
 
         ViewUtil.fixApi28BrokenGridNavigation(this);
@@ -166,23 +156,46 @@ public class MarqueeTextViewCompat extends TextView {
         }
     }
 
+    private TextView createRunningText() {
+        TextView text = new TextView(getContext());
+        text.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        text.getPaint().set(getPaint());
+        text.setTextColor(getTextColors());
+        text.setGravity(getGravity());
+        text.setIncludeFontPadding(getIncludeFontPadding());
+        text.setLineSpacing(getLineSpacingExtra(), getLineSpacingMultiplier());
+        text.setPadding(getPaddingLeft(), getPaddingTop(), getPaddingRight(), getPaddingBottom());
+        text.setTextDirection(getTextDirection());
+        text.setLayoutDirection(getLayoutDirection());
+        text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        text.setMaxLines(1);
+        text.setMaxWidth(Integer.MAX_VALUE);
+        text.setEllipsize(TruncateAt.END);
+        if (getBackground() instanceof ColorDrawable) {
+            text.setBackgroundColor(((ColorDrawable) getBackground()).getColor());
+        }
+        text.setText(getText());
+        text.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.makeMeasureSpec(getHeight(), MeasureSpec.EXACTLY));
+        text.layout(getLeft(), getTop(), getLeft() + text.getMeasuredWidth(), getBottom());
+        return text;
+    }
+
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         if (mTextView != null) {
             mTextView.layout(left, top, left + mTextView.getMeasuredWidth(), bottom);
-
-            mLaidOut = true;
-
-            updateFps();
-            updateTextFullyVisible();
-            updateMarquee();
         }
+        mLaidOut = true;
+        updateMarquee();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (isStaticMode()) {
+        if (mTextView == null || isStaticMode()) {
             // When text width is smaller than view width, do not scroll
             super.onDraw(canvas);
         } else if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) {
@@ -247,30 +260,12 @@ public class MarqueeTextViewCompat extends TextView {
         }
     }
 
-    private void updateTextFullyVisible() {
-        mIsTextFullyVisible = true;
-
-        // Android 4: Broken grid layout fix
-        if (Build.VERSION.SDK_INT <= 19) return;
-
-        Layout layout = getLayout();
-        if (layout == null) return;
-
-        int lines = layout.getLineCount();
-        for (int i = 0; i < lines; i++) {
-            if (layout.getEllipsisCount(i) > 0) {
-                mIsTextFullyVisible = false;
-                break;
-            }
-        }
-    }
-
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
 
         mAttached = false;
-        stopScroll();
+        updateMarquee();
     }
     
     @Override
@@ -404,14 +399,31 @@ public class MarqueeTextViewCompat extends TextView {
     }
 
     private boolean isTextFullyVisible() {
-        return mIsTextFullyVisible;
+        // Android 4: Broken grid layout fix
+        if (Build.VERSION.SDK_INT <= 19) return true;
+
+        Layout layout = getLayout();
+        if (layout == null) return true;
+
+        int lines = layout.getLineCount();
+        for (int i = 0; i < lines; i++) {
+            if (layout.getEllipsisCount(i) > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     protected void updateMarquee() {
         if (isStaticMode()) {
             mLeftX = 0f;
             stopScroll();
+            mTextView = null;
         } else {
+            if (mTextView == null) {
+                updateFps();
+                mTextView = createRunningText();
+            }
             restartScroll();
         }
     }

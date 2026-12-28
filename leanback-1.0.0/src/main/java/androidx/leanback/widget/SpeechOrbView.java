@@ -44,7 +44,7 @@ public class SpeechOrbView extends SearchOrbView {
     }
 
     @Override
-    int getLayoutResourceId() {
+    protected int getLayoutResourceId() {
         return R.layout.lb_speech_orb;
     }
 
@@ -74,7 +74,7 @@ public class SpeechOrbView extends SearchOrbView {
         setOrbIcon(getResources().getDrawable(R.drawable.lb_ic_search_mic));
         // Assume focused
         animateOnFocus(true);
-        enableOrbColorAnimation(false);
+        setOrbColors(mListeningOrbColors); // пока слушает, цвет записи важнее фокуса
         scaleOrbViewOnly(1f);
         mCurrentLevel = 0;
         mListening = true;

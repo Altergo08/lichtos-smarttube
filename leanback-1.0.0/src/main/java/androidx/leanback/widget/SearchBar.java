@@ -20,6 +20,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.SoundPool;
 import android.os.Build;
@@ -763,22 +764,27 @@ public class SearchBar extends RelativeLayout {
     }
 
     void updateUi(boolean hasFocus) {
-        if (hasFocus) {
-            mBarBackground.setAlpha(mBackgroundSpeechAlpha);
-            if (isVoiceMode()) {
-                mSearchTextEditor.setTextColor(mTextHintColorSpeechMode);
-                mSearchTextEditor.setHintTextColor(mTextHintColorSpeechMode);
-            } else {
-                mSearchTextEditor.setTextColor(mTextColorSpeechMode);
-                mSearchTextEditor.setHintTextColor(mTextHintColorSpeechMode);
-            }
+        // Под фокусом микрофон светится он сам, а не строка рядом
+        if (hasFocus && !isVoiceMode()) {
+            paintBar(R.color.lb_search_bar_focus, mBackgroundSpeechAlpha);
+            mSearchTextEditor.setTextColor(mTextColorSpeechMode);
+            mSearchTextEditor.setHintTextColor(mTextHintColorSpeechMode);
         } else {
-            mBarBackground.setAlpha(mBackgroundAlpha);
+            paintBar(R.color.lb_search_bar_rest, mBackgroundAlpha);
             mSearchTextEditor.setTextColor(mTextColor);
             mSearchTextEditor.setHintTextColor(mTextHintColor);
         }
 
         updateHint();
+    }
+
+    /** Обычная форма красится целиком, картинку можно только сделать прозрачнее. */
+    private void paintBar(int color, int alpha) {
+        if (mBarBackground instanceof GradientDrawable) {
+            ((GradientDrawable) mBarBackground.mutate()).setColor(getResources().getColor(color));
+        } else {
+            mBarBackground.setAlpha(alpha);
+        }
     }
 
     private boolean isVoiceMode() {

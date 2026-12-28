@@ -20,14 +20,18 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Build.VERSION;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import androidx.annotation.RestrictTo;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.leanback.R;
@@ -89,10 +93,27 @@ public final class SeekBar extends View {
 
     private AccessibilitySeekListener mAccessibilitySeekListener;
 
+    private static final int FLAT_MS = 300;
+    private static final int WAVE_MS = 1200;
+    private final Path mWave = new Path();
+    private final Paint mWavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float mWaveLength;
+    private final float mWaveSwing;
+    private boolean mPlaying;
+    private long mPlayingChangedMs;
+    private boolean mAsleep;
+    private final ViewTreeObserver.OnPreDrawListener mWaker = () -> {
+        if (mAsleep && isSeen()) {
+            mAsleep = false;
+            invalidate();
+        }
+        return true;
+    };
+
     public SeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        mBackgroundPaint.setColor(Color.GRAY);
+        mBackgroundPaint.setColor(0x40FFFFFF);
         mSecondProgressPaint.setColor(Color.LTGRAY);
         mProgressPaint.setColor(Color.RED);
         mKnobPaint.setColor(Color.WHITE);
@@ -102,6 +123,82 @@ public final class SeekBar extends View {
                 R.dimen.lb_playback_transport_progressbar_active_bar_height);
         mActiveRadius = context.getResources().getDimensionPixelSize(
                 R.dimen.lb_playback_transport_progressbar_active_radius);
+        float density = context.getResources().getDisplayMetrics().density;
+        mWaveLength = 34 * density;
+        mWaveSwing = 3 * density;
+        mWavePaint.setStyle(Paint.Style.STROKE);
+        mWavePaint.setStrokeCap(Paint.Cap.ROUND);
+    }
+
+    /** Пока видео идёт, пройденная часть полосы бежит волной, на паузе распрямляется. */
+    public void setPlaying(boolean playing) {
+        if (mPlaying != playing) {
+            mPlaying = playing;
+            mPlayingChangedMs = SystemClock.uptimeMillis();
+            invalidate();
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        getViewTreeObserver().addOnPreDrawListener(mWaker);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(mWaker);
+        super.onDetachedFromWindow();
+    }
+
+    /** Панель плеера прячется прозрачностью, поэтому обычной проверки видимости мало. */
+    private boolean isSeen() {
+        if (!isShown()) {
+            return false;
+        }
+        for (ViewParent view = getParent(); view instanceof View; view = view.getParent()) {
+            if (((View) view).getAlpha() == 0) {
+                return false;
+            }
+        }
+        return getAlpha() > 0;
+    }
+
+    private void drawProgress(Canvas canvas, int radius) {
+        long now = SystemClock.uptimeMillis();
+        float turn = Math.min(1, (now - mPlayingChangedMs) / (float) FLAT_MS);
+        float swing = mWaveSwing * (mPlaying ? turn : 1 - turn);
+        if (swing == 0 && !mPlaying) {
+            canvas.drawRoundRect(mProgressRect, radius, radius, mProgressPaint);
+            return;
+        }
+        float middle = mProgressRect.centerY();
+        float half = mWaveLength / 2;
+        float x = mProgressRect.left - mWaveLength * (1 + now % WAVE_MS / (float) WAVE_MS);
+        mWave.rewind();
+        mWave.moveTo(x, middle);
+        float start = middle;
+        for (int side = 1; x < mProgressRect.right; side = -side) {
+            float part = (mProgressRect.left - x) / half;
+            if (part >= 0 && part < 1) {
+                start = middle + side * swing * 4 * part * (1 - part);
+            }
+            mWave.rQuadTo(half / 2, side * swing * 2, half, 0);
+            x += half;
+        }
+        mWavePaint.setColor(mProgressPaint.getColor());
+        mWavePaint.setStrokeWidth(mProgressRect.height());
+        int saved = canvas.save();
+        canvas.clipRect(mProgressRect.left, 0, mProgressRect.right, getHeight());
+        canvas.drawPath(mWave, mWavePaint);
+        canvas.restoreToCount(saved);
+        // Обрезанный край волны закругляется так же, как концы полосы
+        canvas.drawCircle(mProgressRect.left, start, mProgressRect.height() / 2, mProgressPaint);
+        // Под скрытой панелью волна спит: иначе она занимала бы процессор весь фильм
+        mAsleep = !isSeen();
+        if (!mAsleep) {
+            postInvalidateOnAnimation();
+        }
     }
 
     /**
@@ -146,11 +243,13 @@ public final class SeekBar extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
-        canvas.drawRoundRect(mBackgroundRect, radius, radius, mBackgroundPaint);
+        // Под волной фона нет, иначе она сливается с прямой полосой
+        canvas.drawRoundRect(mProgressRect.right, mBackgroundRect.top, mBackgroundRect.right,
+                mBackgroundRect.bottom, radius, radius, mBackgroundPaint);
         if (mSecondProgressRect.right > mSecondProgressRect.left) {
             canvas.drawRoundRect(mSecondProgressRect, radius, radius, mSecondProgressPaint);
         }
-        canvas.drawRoundRect(mProgressRect, radius, radius, mProgressPaint);
+        drawProgress(canvas, radius);
 
         for (SeekBarRectangle rectangle : mSeekBarRectangles) {
             canvas.drawRoundRect(rectangle.rect, radius, radius, rectangle.paint);

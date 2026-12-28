@@ -693,6 +693,11 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
      */
     private int mExtraLayoutSpace;
 
+    /** Место за нижним краем, которое заполняется, пока сетка стоит. */
+    private int mSpaceAhead;
+
+    private Runnable mFocusMoveListener;
+
     /**
      * Temporary variable: an int array of length=2.
      */
@@ -1832,6 +1837,14 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
         requestLayout();
     }
 
+    void setSpaceAhead(int spaceAhead) {
+        mSpaceAhead = spaceAhead;
+    }
+
+    void setFocusMoveListener(Runnable listener) {
+        mFocusMoveListener = listener;
+    }
+
     int getExtraLayoutSpace() {
         return mExtraLayoutSpace;
     }
@@ -1839,7 +1852,7 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
     private void removeInvisibleViewsAtEnd() {
         if ((mFlag & (PF_PRUNE_CHILD | PF_SLIDING)) == PF_PRUNE_CHILD) {
             mGrid.removeInvisibleItemsAtEnd(mFocusPosition, (mFlag & PF_REVERSE_FLOW_PRIMARY) != 0
-                    ? -mExtraLayoutSpace : mSizePrimary + mExtraLayoutSpace);
+                    ? -mExtraLayoutSpace : mSizePrimary + mExtraLayoutSpace + mSpaceAhead);
         }
     }
 
@@ -1948,7 +1961,7 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
     private void appendVisibleItems() {
         mGrid.appendVisibleItems((mFlag & PF_REVERSE_FLOW_PRIMARY) != 0
                 ? -mExtraLayoutSpace - mExtraLayoutSpaceInPreLayout
-                : mSizePrimary + mExtraLayoutSpace + mExtraLayoutSpaceInPreLayout);
+                : mSizePrimary + mExtraLayoutSpace + mExtraLayoutSpaceInPreLayout + mSpaceAhead);
     }
 
     private void prependVisibleItems() {
@@ -2950,6 +2963,9 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
 
     @Override
     public boolean onRequestChildFocus(RecyclerView parent, View child, View focused) {
+        if (mFocusMoveListener != null) {
+            mFocusMoveListener.run();
+        }
         if ((mFlag & PF_FOCUS_SEARCH_DISABLED) != 0) {
             return true;
         }

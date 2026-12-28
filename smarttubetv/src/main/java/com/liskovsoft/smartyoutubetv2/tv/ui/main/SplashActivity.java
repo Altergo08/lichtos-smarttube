@@ -1,10 +1,13 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.main;
 
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 
 public class SplashActivity extends MotherActivity implements SplashView {
     private static final String TAG = SplashActivity.class.getSimpleName();
@@ -14,6 +17,9 @@ public class SplashActivity extends MotherActivity implements SplashView {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Тема, выбранная в настройках, закрасила бы окно, а сквозь него должен быть виден прежний экран
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 
         mNewIntent = getIntent();
 
@@ -48,6 +54,8 @@ public class SplashActivity extends MotherActivity implements SplashView {
     public void finishView() {
         try {
             finish();
+            // Лента проступает поверх прежнего экрана, а не сменяет его рывком
+            overridePendingTransition(R.anim.appear, R.anim.stay);
         } catch (NullPointerException e) {
             // NullPointerException: Attempt to invoke virtual method 'void com.android.server.wm.DisplayContent.moveStack(com.android.server.wm.TaskStack, boolean)'
             e.printStackTrace();

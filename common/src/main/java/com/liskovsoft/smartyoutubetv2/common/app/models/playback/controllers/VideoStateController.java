@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
+import com.liskovsoft.leanbackassistant.channels.WatchedVideos;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -594,6 +595,13 @@ public class VideoStateController extends BasePlayerController {
         }
 
         MediaServiceManager.instance().updateHistory(video, Math.max(getPlayer().getPositionMs(), 3_000)); // 0 == fully watched
+
+        if (!video.isLive && getContext() != null) {
+            // Превью с сервера бывает временным, а по номеру ролика картинка есть всегда.
+            WatchedVideos.tell(getContext(), video.videoId, video.getTitleFull(), video.getAuthor(),
+                    "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg",
+                    getPlayer().getPositionMs(), getPlayer().getDurationMs());
+        }
     }
 
     /**

@@ -2,7 +2,9 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.os.Build.VERSION;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.ColorMatrixColorFilter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,22 +40,18 @@ public class SettingsCardPresenter extends Presenter {
         @SuppressLint("InflateParams")
         View container = LayoutInflater.from(context).inflate(R.layout.settings_card, null);
         container.setBackgroundColor(mDefaultBackgroundColor);
-        //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
-        //    container.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
-        //}
 
         TextView textView = container.findViewById(R.id.settings_title);
-        textView.setBackgroundColor(mDefaultBackgroundColor);
         textView.setTextColor(mDefaultTextColor);
+        ImageView imageView = container.findViewById(R.id.settings_image);
+        ColorFilter darkIcon = recolor(mSelectedTextColor, mSelectedBackgroundColor);
 
         ViewUtil.setTextScrollSpeed(textView, getCardTextScrollSpeed(context));
 
         container.setOnFocusChangeListener((v, hasFocus) -> {
-            int backgroundColor = hasFocus ? mSelectedBackgroundColor : mDefaultBackgroundColor;
-            int textColor = hasFocus ? mSelectedTextColor : mDefaultTextColor;
-            
-            textView.setBackgroundColor(backgroundColor);
-            textView.setTextColor(textColor);
+            container.setBackgroundColor(hasFocus ? mSelectedBackgroundColor : mDefaultBackgroundColor);
+            textView.setTextColor(hasFocus ? mSelectedTextColor : mDefaultTextColor);
+            imageView.setColorFilter(hasFocus ? darkIcon : null);
 
             if (hasFocus) {
                 ViewUtil.enableMarquee(textView);
@@ -63,6 +61,15 @@ public class SettingsCardPresenter extends Presenter {
         });
 
         return new ViewHolder(container);
+    }
+
+    /** Белое на значке становится цветом light, чёрное - цветом dark: полутона внутри значка остаются видны. */
+    private static ColorFilter recolor(int light, int dark) {
+        return new ColorMatrixColorFilter(new float[] {
+                (Color.red(light) - Color.red(dark)) / 255f, 0, 0, 0, Color.red(dark),
+                0, (Color.green(light) - Color.green(dark)) / 255f, 0, 0, Color.green(dark),
+                0, 0, (Color.blue(light) - Color.blue(dark)) / 255f, 0, Color.blue(dark),
+                0, 0, 0, 1, 0});
     }
 
     @Override

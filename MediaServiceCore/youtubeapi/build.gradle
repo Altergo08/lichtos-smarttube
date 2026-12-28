@@ -85,22 +85,13 @@ dependencies {
     // implementation 'app.cash.quickjs:quickjs-android:' + quickjsVersion
     //implementation 'com.squareup.duktape:duktape-android:' + duktapeVersion
     //implementation 'org.mozilla:rhino:' + rhinoVersion
-    //implementation 'com.eclipsesource.j2v8:j2v8:' + j2v8Version + '@aar'
-    // https://mvnrepository.com/artifact/com.eclipsesource.j2v8/j2v8/6.2.1
-    //implementation(name: 'j2v8-6.2.1', ext: 'aar')
-    //implementation files('libs/j2v8-6.2.1-fixed.aar')
     // https://stackoverflow.com/questions/60878599/error-building-android-library-direct-local-aar-file-dependencies-are-not-supp
-    stbetaImplementation project(':j2v8')
-    ststableImplementation project(':j2v8')
-    stfdroidImplementation 'com.eclipsesource.j2v8:j2v8:' + j2v8Version + '@aar'
 
     // Add kotlin support libs
     implementation 'androidx.core:core-ktx:' + kotlinCoreXVersion
     implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:' + kotlinVersion
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:' + kotlinVersion
 
-    // https://github.com/florianingerl/com.florianingerl.util.regex
-    implementation 'com.github.florianingerl.util:regex:' + florianingerlRegexVersion
 
     // NewPipe pot
     implementation 'androidx.webkit:webkit:' + webkitVersion

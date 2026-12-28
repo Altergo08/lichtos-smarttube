@@ -18,7 +18,6 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
@@ -29,16 +28,21 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
+import java.util.regex.Pattern;
+
 /*
  * A CardPresenter is used to generate Views and bind Objects to them on demand.
  * It contains an Image CardView
  */
 public class VideoCardPresenter extends LongClickPresenter {
     private static final String TAG = VideoCardPresenter.class.getSimpleName();
-    private int mDefaultBackgroundColor = -1;
-    private int mDefaultTextColor = -1;
-    private int mSelectedBackgroundColor = -1;
-    private int mSelectedTextColor = -1;
+    // Чем бы YouTube ни разделил канал, просмотры и дату: точкой или пустыми местами
+    private static final Pattern META_DIVIDER = Pattern.compile("[\\s\\u00A0]*[\\u2022\\u00B7][\\s\\u00A0]*|[\\s\\u00A0]{2,}");
+    private static final Pattern BIDI_MARKS = Pattern.compile("[\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]");
+    private int mTitleColor;
+    private int mTitleSelectedColor;
+    private int mMetaColor;
+    private int mMetaSelectedColor;
     private int mCardPreviewType;
     private int mThumbQuality;
     private int mWidth;
@@ -48,14 +52,10 @@ public class VideoCardPresenter extends LongClickPresenter {
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
         Context context = parent.getContext();
 
-        mDefaultBackgroundColor =
-            ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
-        mDefaultTextColor =
-                ContextCompat.getColor(context, R.color.card_default_text);
-        mSelectedBackgroundColor =
-                ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardSelectedBackground));
-        mSelectedTextColor =
-                ContextCompat.getColor(context, R.color.card_selected_text_grey);
+        mTitleColor = ContextCompat.getColor(context, R.color.card_title);
+        mTitleSelectedColor = ContextCompat.getColor(context, R.color.card_title_selected);
+        mMetaColor = ContextCompat.getColor(context, R.color.card_meta);
+        mMetaSelectedColor = ContextCompat.getColor(context, R.color.card_meta_selected);
 
         mCardPreviewType = getCardPreviewType(context);
         mThumbQuality = getThumbQuality(context);
@@ -70,50 +70,65 @@ public class VideoCardPresenter extends LongClickPresenter {
         ComplexImageCardView cardView = new ComplexImageCardView(context) {
             @Override
             public void setSelected(boolean selected) {
-                updateCardBackgroundColor(this, selected);
+                updateTextColor(this, selected);
                 super.setSelected(selected);
             }
         };
 
         cardView.setTitleLinesNum(isCardMultilineTitleEnabled ? 2 : 1);
         cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
-        cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);
+        // Название в две строки и так читается, а бегущее на выбранной карточке прыгает в одну
+        cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled && !isCardMultilineTitleEnabled);
         cardView.setTextScrollSpeed(cardTextScrollSpeed);
         cardView.setFocusable(true);
         cardView.setFocusableInTouchMode(true);
         cardView.enableBadge(isBadgeEnabled());
         cardView.enableTitle(isTitleEnabled());
         cardView.enableContent(isContentEnabled());
-        cardView.setBackgroundColor(mDefaultBackgroundColor); // background is temporarily visible during animations
+        cardView.setBackground(null);
+        View info = cardView.findViewById(R.id.info_field);
+        info.setBackground(null);
+        // Подпись идёт сразу за названием в любую длину, а высота у всех карточек ряда одна
+        if (isContentEnabled() && isCardMultilineTitleEnabled) {
+            info.setMinimumHeight(context.getResources().getDimensionPixelSize(R.dimen.card_info_height));
+        }
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    cardView.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
-        updateCardBackgroundColor(cardView, false);
+        updateTextColor(cardView, false);
         return new ViewHolder(cardView);
     }
 
-    private void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {
-        int backgroundColor = selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
-        int textColor = selected ? mSelectedTextColor : mDefaultTextColor;
-
-        // Both background colors should be set because the view's
-        // background is temporarily visible during animations.
-        // NOTE: has visual bug with rounded corners
-        //view.setBackgroundColor(backgroundColor);
-
-        View infoField = view.findViewById(R.id.info_field);
-        if (infoField != null) {
-            infoField.setBackgroundColor(backgroundColor);
-        }
-
+    private void updateTextColor(ComplexImageCardView view, boolean selected) {
         TextView titleText = view.findViewById(R.id.title_text);
         if (titleText != null) {
-            titleText.setTextColor(textColor);
+            titleText.setTextColor(selected ? mTitleSelectedColor : mTitleColor);
         }
         TextView contentText = view.findViewById(R.id.content_text);
         if (contentText != null) {
-            contentText.setTextColor(textColor);
+            contentText.setTextColor(selected ? mMetaSelectedColor : mMetaColor);
         }
+    }
+
+    /** Канал отдельной строкой, под ним просмотры и дата. */
+    private static CharSequence tidyMeta(CharSequence meta) {
+        if (meta == null) {
+            return null;
+        }
+        String plain = BIDI_MARKS.matcher(meta).replaceAll("").trim();
+        StringBuilder result = new StringBuilder(plain.length() + 4);
+        int parts = 0;
+        for (String part : META_DIVIDER.split(plain)) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            if (parts > 0) {
+                result.append(parts == 1 ? "\n" : " \u2022 ");
+            }
+            result.append(part);
+            parts++;
+        }
+        return result;
     }
 
     @Override
@@ -126,7 +141,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         Context context = cardView.getContext();
 
         cardView.setTitleText(video.getTitle());
-        cardView.setContentText(video.getSecondTitle());
+        cardView.setContentText(tidyMeta(video.getSecondTitle()));
         // Count progress that very close to zero. E.g. when user closed video immediately.
         cardView.setProgress(video.percentWatched > 0 && video.percentWatched < 1 ? 1 : Math.round(video.percentWatched));
         cardView.setBadgeText(
@@ -136,7 +151,7 @@ public class VideoCardPresenter extends LongClickPresenter {
                 video.badge
         );
         cardView.setBadgeColor(video.hasNewContent || video.isLive || video.isUpcoming ?
-                ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.black));
+                ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.badge_background));
 
         if (mCardPreviewType != MainUIData.CARD_PREVIEW_DISABLED) {
             cardView.setPreview(video);
@@ -157,6 +172,8 @@ public class VideoCardPresenter extends LongClickPresenter {
                 .apply(ViewUtil.glideOptions())
                 // improve image compression on low end devices
                 .override(mWidth, mHeight)
+                // Возврат к пройденному ряду не должен заново читать и распаковывать картинки
+                .skipMemoryCache(false)
                 // com.liskovsoft.smartyoutubetv2.tv.util.CacheGlideModule
                 // Cache makes app crashing on old android versions
                 .diskCacheStrategy(VERSION.SDK_INT > 21 ? DiskCacheStrategy.ALL : DiskCacheStrategy.NONE)

@@ -14,6 +14,7 @@
 
 package androidx.leanback.app;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -27,6 +28,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import androidx.leanback.R;
 import androidx.leanback.widget.ClassPresenterSelector;
 import androidx.leanback.widget.DividerPresenter;
@@ -35,6 +37,7 @@ import androidx.leanback.widget.FocusHighlightHelper;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.ItemBridgeAdapter;
 import androidx.leanback.widget.PresenterSelector;
+import androidx.leanback.widget.RailRow;
 import androidx.leanback.widget.Row;
 import androidx.leanback.widget.RowHeaderPresenter;
 import androidx.leanback.widget.SectionRow;
@@ -85,6 +88,8 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     private boolean mHeadersGone = false;
     private int mBackgroundColor;
     private boolean mBackgroundColorSet;
+    private float mOpenness = 1f;
+    private ValueAnimator mOpening;
 
     private static final PresenterSelector sHeaderPresenter = new ClassPresenterSelector()
             .addClassPresenter(DividerRow.class, new DividerPresenter())
@@ -113,6 +118,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     @Override
     void onRowSelected(RecyclerView parent, RecyclerView.ViewHolder viewHolder,
             int position, int subposition) {
+        updateRail();
         if (mOnHeaderViewSelectedListener != null) {
             if (viewHolder != null && position >= 0) {
                 ItemBridgeAdapter.ViewHolder vh = (ItemBridgeAdapter.ViewHolder) viewHolder;
@@ -169,9 +175,19 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         if (listView == null) {
             return;
         }
+        listView.addOnChildAttachStateChangeListener(
+                new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(@NonNull View child) {
+                updateRailRow(listView, child);
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(@NonNull View child) {
+            }
+        });
         if (mBackgroundColorSet) {
-            listView.setBackgroundColor(mBackgroundColor);
-            updateFadingEdgeToBrandColor(mBackgroundColor);
+            fillRail(mBackgroundColor);
         } else {
             Drawable d = listView.getBackground();
             if (d instanceof ColorDrawable) {
@@ -186,12 +202,74 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         if (listView != null) {
             getView().setVisibility(mHeadersGone ? View.GONE : View.VISIBLE);
             if (!mHeadersGone) {
-                if (mHeadersEnabled) {
-                    listView.setChildrenVisibility(View.VISIBLE);
-                } else {
-                    listView.setChildrenVisibility(View.INVISIBLE);
+                // Значки видны и в свёрнутом меню, но попасть на них стрелками нельзя
+                if (!mHeadersEnabled) {
+                    listView.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+                } else if (listView.getDescendantFocusability()
+                        == ViewGroup.FOCUS_BLOCK_DESCENDANTS) {
+                    listView.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
                 }
+                open(mHeadersEnabled ? 1f : 0f);
             }
+        }
+    }
+
+    private void open(float target) {
+        if (mOpening != null) {
+            mOpening.cancel();
+            mOpening = null;
+        }
+        final VerticalGridView listView = getVerticalGridView();
+        if (mOpenness == target || !listView.isLaidOut()) {
+            mOpenness = target;
+            updateRail();
+            return;
+        }
+        mOpening = ValueAnimator.ofFloat(mOpenness, target);
+        mOpening.setDuration(getResources().getInteger(
+                R.integer.lb_browse_headers_transition_duration));
+        mOpening.setInterpolator(new FastOutSlowInInterpolator());
+        mOpening.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                mOpenness = (Float) animation.getAnimatedValue();
+                updateRail();
+            }
+        });
+        mOpening.start();
+    }
+
+    private void updateRail() {
+        VerticalGridView listView = getVerticalGridView();
+        if (listView == null) {
+            return;
+        }
+        for (int i = 0; i < listView.getChildCount(); i++) {
+            updateRailRow(listView, listView.getChildAt(i));
+        }
+    }
+
+    void updateRailRow(VerticalGridView listView, View child) {
+        View row = child instanceof ViewGroup ? ((ViewGroup) child).getChildAt(0) : null;
+        if (row instanceof RailRow) {
+            ((RailRow) row).setOpenness(mOpenness);
+            ((RailRow) row).setChosen(listView.getChildAdapterPosition(child)
+                    == listView.getSelectedPosition());
+        }
+    }
+
+    /** Меню не прокручивается под выбранную строку, пока все строки помещаются. */
+    @Override
+    public void setAlignment(int windowAlignOffsetTop) {
+        VerticalGridView listView = getVerticalGridView();
+        if (listView != null) {
+            listView.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
+            listView.setWindowAlignmentOffset(0);
+            listView.setWindowAlignmentOffsetPercent(50);
+            listView.setPaddingRelative(listView.getPaddingStart(),
+                    getResources().getDimensionPixelSize(R.dimen.lb_rail_padding_top),
+                    listView.getPaddingEnd(),
+                    getResources().getDimensionPixelSize(R.dimen.lb_rail_padding_bottom));
         }
     }
 
@@ -246,9 +324,14 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         mBackgroundColorSet = true;
 
         if (getVerticalGridView() != null) {
-            getVerticalGridView().setBackgroundColor(mBackgroundColor);
-            updateFadingEdgeToBrandColor(mBackgroundColor);
+            fillRail(mBackgroundColor);
         }
+    }
+
+    private void fillRail(int color) {
+        getVerticalGridView().setBackground(null);
+        getView().findViewById(R.id.rail_fill).setBackgroundColor(color);
+        updateFadingEdgeToBrandColor(color);
     }
 
     private void updateFadingEdgeToBrandColor(int backgroundColor) {
@@ -257,7 +340,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         if (background instanceof GradientDrawable) {
             background.mutate();
             ((GradientDrawable) background).setColors(
-                    new int[] {Color.TRANSPARENT, backgroundColor});
+                    new int[] {backgroundColor, backgroundColor & 0xFFFFFF});
         }
     }
 

@@ -54,6 +54,7 @@ public class SearchOrbView extends FrameLayout implements View.OnClickListener {
     private final float mFocusedZ;
     private ValueAnimator mColorAnimator;
     private boolean mColorAnimationEnabled;
+    private boolean mIconTinted = true;
     private boolean mAttachedToWindow;
 
     /**
@@ -209,7 +210,7 @@ public class SearchOrbView extends FrameLayout implements View.OnClickListener {
         ViewCompat.setZ(mIcon, mFocusedZ);
     }
 
-    int getLayoutResourceId() {
+    protected int getLayoutResourceId() {
         return R.layout.lb_search_orb;
     }
 
@@ -248,11 +249,24 @@ public class SearchOrbView extends FrameLayout implements View.OnClickListener {
         animateOnFocus(gainFocus);
     }
 
-    void animateOnFocus(boolean hasFocus) {
+    protected void animateOnFocus(boolean hasFocus) {
         final float zoom = hasFocus ? mFocusedZoom : 1f;
         mRootView.animate().scaleX(zoom).scaleY(zoom).setDuration(mScaleDurationMs).start();
         startShadowFocusAnimation(hasFocus, mScaleDurationMs);
-        enableOrbColorAnimation(hasFocus);
+        paintFocus(hasFocus);
+    }
+
+    /** Под фокусом кнопка светлая, как всё выбранное. Цвет не мигает: бесконечная анимация заняла бы процессор. */
+    private void paintFocus(boolean hasFocus) {
+        setOrbViewColor(hasFocus ? getResources().getColor(R.color.lb_search_bar_focus) : mColors.color);
+        mIcon.setColorFilter(hasFocus && mIconTinted ? getResources().getColor(R.color.lb_orb_icon_focus)
+                : mColors.iconColor);
+    }
+
+    /** Портрет вместо значка перекрашивать нельзя. */
+    public void setIconTinted(boolean tinted) {
+        mIconTinted = tinted;
+        paintFocus(hasFocus());
     }
 
     /**

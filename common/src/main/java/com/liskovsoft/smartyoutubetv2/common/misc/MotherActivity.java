@@ -34,6 +34,8 @@ import com.r0adkll.slidr.model.SlidrConfig;
 import com.r0adkll.slidr.model.SlidrListener;
 import com.r0adkll.slidr.model.SlidrPosition;
 
+import dev.altergo.ui.Lean;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,6 +54,7 @@ public class MotherActivity extends FragmentActivity {
     private boolean mIsOculusQuestFixEnabled;
     private boolean mIsFullscreenModeEnabled;
     private boolean mIsBackPressed;
+    private Lean mLean;
 
     public interface OnPermissions {
         void onPermissions(int requestCode, String[] permissions, int[] grantResults);
@@ -104,11 +107,38 @@ public class MotherActivity extends FragmentActivity {
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (followFinger(event)) {
+            return true;
+        }
+
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             mScreensaverManager.enable();
         }
 
         return super.dispatchGenericMotionEvent(event);
+    }
+
+    /** Палец на телефоне-пульте: выбранная карточка тянется за ним. */
+    protected boolean followFinger(MotionEvent event) {
+        if (!Lean.fits(event)) {
+            return false;
+        }
+
+        if (mLean == null) {
+            mLean = new Lean(getWindow().getDecorView());
+        }
+
+        mLean.follow(getCurrentFocus(), event);
+        return true;
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+
+        if (!hasFocus && mLean != null) {
+            mLean.release();
+        }
     }
 
     @Override

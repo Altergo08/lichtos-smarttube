@@ -5,6 +5,7 @@ import android.os.Build.VERSION;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
+import androidx.work.BackoffPolicy;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.PeriodicWorkRequest;
 import com.liskovsoft.leanbackassistant.utils.SafeWorkManager;
@@ -32,7 +33,7 @@ public class UpdateChannelsWorker extends Worker {
     private static final String WORK_NAME = "Update channels";
     private static final long REPEAT_INTERVAL_MINUTES = 15; // 15 - minimal interval
     private final UpdateChannelsTask mTask;
-    private static volatile boolean sIsWorkScheduled;
+    private static final long RETRY_SECONDS = 30;
 
     public UpdateChannelsWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
@@ -42,8 +43,6 @@ public class UpdateChannelsWorker extends Worker {
 
     public static void schedule(Context context) {
         if (VERSION.SDK_INT >= 23 && GlobalPreferences.instance(context).isChannelsServiceEnabled()) {
-            sIsWorkScheduled = true;
-
             SafeWorkManager workManager = SafeWorkManager.getInstance(context);
 
             // https://stackoverflow.com/questions/50943056/avoiding-duplicating-periodicworkrequest-from-workmanager
@@ -53,7 +52,9 @@ public class UpdateChannelsWorker extends Worker {
                     //ExistingPeriodicWorkPolicy.UPDATE, // fix duplicates (when old worker is running)
                     //ExistingPeriodicWorkPolicy.KEEP, // only enqueue if no work with this name exists
                     ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, // called immediately!
-                    new PeriodicWorkRequest.Builder(UpdateChannelsWorker.class, REPEAT_INTERVAL_MINUTES, TimeUnit.MINUTES).addTag(WORK_NAME).build()
+                    new PeriodicWorkRequest.Builder(UpdateChannelsWorker.class, REPEAT_INTERVAL_MINUTES, TimeUnit.MINUTES)
+                            .setBackoffCriteria(BackoffPolicy.LINEAR, RETRY_SECONDS, TimeUnit.SECONDS)
+                            .addTag(WORK_NAME).build()
             );
         }
     }
@@ -73,11 +74,11 @@ public class UpdateChannelsWorker extends Worker {
         Log.d(TAG, "Starting worker %s...", this);
 
         // Foreground ⇒ possible playback; skip sync to avoid CPU contention during video decode (#6234)
-        if (!Helpers.isAppInForeground() || sIsWorkScheduled) {
-            sIsWorkScheduled = false;
-            mTask.run();
+        // Скачивание роликов мешало бы и запуску, поэтому ждём, пока YouTube закроют.
+        if (Helpers.isAppInForeground()) {
+            return Result.retry();
         }
-
+        mTask.run();
         return Result.success();
     }
 }

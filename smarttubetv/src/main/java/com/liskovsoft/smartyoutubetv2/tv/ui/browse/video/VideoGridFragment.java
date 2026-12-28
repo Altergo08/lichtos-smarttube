@@ -93,7 +93,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         presenter.setNumberOfColumns(
                 GridFragmentHelper.getMaxColsNum(getContext(), isShorts() ? R.dimen.shorts_card_width : R.dimen.card_width, mVideoGridScale)
         );
-        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        presenter.enableChildRoundedCorners(false);
         setGridPresenter(presenter);
 
         if (mGridAdapter == null) {

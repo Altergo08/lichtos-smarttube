@@ -1,6 +1,6 @@
 package com.liskovsoft.youtubeapi.app.playerdata
 
-import com.liskovsoft.youtubeapi.app.nsigsolver.impl.V8ChallengeProvider
+import com.liskovsoft.youtubeapi.app.nsigsolver.impl.WebChallengeProvider
 import com.liskovsoft.youtubeapi.app.nsigsolver.provider.JsChallengeProvider
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData
 
@@ -21,7 +21,7 @@ internal class WebPlayerDataExtractor(playerUrl: String): BasePlayerDataExtracto
     }
 
     override val challengeProvider: JsChallengeProvider
-        get() = V8ChallengeProvider.also { it.cacheSection = CACHE_SECTION_NAME }
+        get() = WebChallengeProvider.also { it.cacheSection = CACHE_SECTION_NAME }
     override var playerExtractorCache: PlayerExtractorCache?
         get() = data.playerExtractorCache
         set(cache) { data.playerExtractorCache = cache }

@@ -43,6 +43,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountCha
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+import com.liskovsoft.smartyoutubetv2.common.utils.NetworkReturn;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
@@ -746,7 +747,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                                 VideoGroup videoGroup = VideoGroup.from(mediaGroup, section, groupIndex.incrementAndGet());
 
-                                if (TextUtils.isEmpty(videoGroup.getTitle())) {
+                                if (mediaGroup.getType() == MediaGroup.TYPE_MUSIC && section.getId() != MediaGroup.TYPE_MUSIC
+                                        && TextUtils.isEmpty(mediaGroup.getTitle())) {
+                                    // Безымянный ряд взял бы имя раздела, в котором оказался
+                                    videoGroup.setTitle(getContext().getString(R.string.header_music));
+                                } else if (TextUtils.isEmpty(videoGroup.getTitle())) {
                                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
                                 }
 
@@ -1200,6 +1205,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
             getView().showError(errorFragmentData);
 
+            if (NetworkReturn.isOffline(getContext())) {
+                NetworkReturn.await(getContext(), mRefreshSection);
+                return;
+            }
+
             if (Utils.fixRetrofitErrors(getContext(), error)) {
                 return;
             }
@@ -1228,8 +1238,25 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         for (State state : stateService.getStates()) {
             if (lastHistoryItem == null || state.timestamp > stateService.getSessionStartTimeMs()) {
+                fillCard(state.video);
                 videoGroup.add(0, state.video);
             }
+        }
+    }
+
+    /** Ролик, открытый по ссылке, попадает в историю без подписи и картинки: берём их из данных самого ролика. */
+    private static void fillCard(Video video) {
+        if (video == null || video.videoId == null) {
+            return;
+        }
+
+        if (video.title == null) {
+            video.title = video.getTitleFull();
+            video.secondTitle = video.getSecondTitleFull();
+        }
+
+        if (video.cardImageUrl == null) {
+            video.cardImageUrl = "https://i.ytimg.com/vi/" + video.videoId + "/mqdefault.jpg";
         }
     }
 }

@@ -1,11 +1,14 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
 import android.widget.ImageView.ScaleType;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.ImageCardView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -17,6 +20,12 @@ public class ComplexImageCardView extends ImageCardView {
     private Handler mHandler;
     private boolean mIsCardTextAutoScrollEnabled;
     private boolean mIsBadgeEnabled;
+    private final Paint mRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float mRingWidth;
+    private float mRingGap;
+    private float mCorner;
+    private int mRingColor;
+    private int mGapColor;
 
     public ComplexImageCardView(Context context) {
         super(context);
@@ -39,6 +48,31 @@ public class ComplexImageCardView extends ImageCardView {
     private void init() {
         mComplexImageView = findViewById(R.id.main_image_wrapper);
         mHandler = new Handler(Looper.getMainLooper());
+        mRing.setStyle(Paint.Style.STROKE);
+        mRingWidth = getResources().getDimension(R.dimen.card_ring_width);
+        mRingGap = getResources().getDimension(R.dimen.card_ring_gap);
+        mCorner = getResources().getDimension(R.dimen.card_picture_corner);
+        mRingColor = ContextCompat.getColor(getContext(), R.color.card_selected_background_white);
+        mGapColor = ContextCompat.getColor(getContext(), R.color.youtube_background);
+    }
+
+    /** Рамка ложится на край картинки, а не вокруг: за границами карточки её срезала бы анимация. */
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (isSelected()) {
+            drawFrame(canvas, mRingWidth, mRingGap, mGapColor);
+            drawFrame(canvas, 0, mRingWidth, mRingColor);
+        }
+    }
+
+    private void drawFrame(Canvas canvas, float inset, float width, int color) {
+        float half = inset + width / 2;
+        float corner = Math.max(0, Math.min(mCorner, mComplexImageView.getHeight() / 2f) - half);
+        mRing.setStrokeWidth(width);
+        mRing.setColor(color);
+        canvas.drawRoundRect(mComplexImageView.getLeft() + half, mComplexImageView.getTop() + half,
+                mComplexImageView.getRight() - half, mComplexImageView.getBottom() - half, corner, corner, mRing);
     }
 
     private void enableTitleAnimation(boolean enable) {
@@ -93,6 +127,7 @@ public class ComplexImageCardView extends ImageCardView {
     @Override
     public void setSelected(boolean selected) {
         super.setSelected(selected);
+        invalidate();
 
         if (mIsCardTextAutoScrollEnabled) {
             enableTitleAnimation(selected);
@@ -140,7 +175,6 @@ public class ComplexImageCardView extends ImageCardView {
         }
 
         titleView.setMaxLines(lines);
-        titleView.setLines(lines);
     }
 
     public void setContentLinesNum(int lines) {
@@ -151,7 +185,6 @@ public class ComplexImageCardView extends ImageCardView {
         }
 
         contentView.setMaxLines(lines);
-        contentView.setLines(lines);
     }
 
     public void enableBadge(boolean enabled) {

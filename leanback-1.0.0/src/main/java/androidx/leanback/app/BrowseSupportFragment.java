@@ -1395,7 +1395,8 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             } else {
                 showBranding = isFirstRowWithContent(mSelectedPosition);
             }
-            showSearch = isFirstRowWithContentOrPageRow(mSelectedPosition);
+            // Поиск на месте в любом разделе, а не только в первом
+            showSearch = showBranding || isFirstRowWithContentOrPageRow(mSelectedPosition);
             int flags = 0;
             if (showBranding) flags |= TitleViewAdapter.BRANDING_VIEW_VISIBLE;
             if (showSearch) flags |= TitleViewAdapter.SEARCH_VIEW_VISIBLE;
@@ -1451,7 +1452,9 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         View containerList;
         containerList = mHeadersSupportFragment.getView();
         lp = (MarginLayoutParams) containerList.getLayoutParams();
-        lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
+        // Меню не уезжает за край, а сужается до полоски значков
+        lp.width = getResources().getDimensionPixelSize(
+                onScreen ? R.dimen.lb_browse_headers_width : R.dimen.lb_rail_closed_width);
         containerList.setLayoutParams(lp);
     }
 
@@ -1464,8 +1467,16 @@ public class BrowseSupportFragment extends BaseSupportFragment {
 
     private void expandMainFragment(boolean expand) {
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        params.setMarginStart(!expand ? mContainerListMarginStart : 0);
+        int shift = !expand ? mContainerListMarginStart
+                : mCanShowHeaders ? getResources().getDimensionPixelSize(R.dimen.lb_rail_shift) : 0;
+        params.setMarginStart(shift);
         mScaleFrameLayout.setLayoutParams(params);
+        View title = getTitleView();
+        if (title != null && title.getLayoutParams() instanceof MarginLayoutParams) {
+            MarginLayoutParams titleParams = (MarginLayoutParams) title.getLayoutParams();
+            titleParams.setMarginStart(shift);
+            title.setLayoutParams(titleParams);
+        }
         mMainFragmentAdapter.setExpand(expand);
 
         setMainFragmentAlignment();

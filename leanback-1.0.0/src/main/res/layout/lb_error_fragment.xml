@@ -37,6 +37,7 @@
             android:layout_width="wrap_content"
             android:layout_height="@dimen/lb_error_image_max_height"
             android:layout_gravity="center"
+            android:tint="#FF4A3F78"
             android:visibility="gone"/>
         <TextView
             android:id="@+id/message"
@@ -44,6 +45,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:maxWidth="@dimen/lb_error_message_max_width"
+            android:textColor="#FF93A1BA"
             android:visibility="gone"
             style="?attr/errorMessageStyle"/>
         <Button
@@ -56,6 +58,14 @@
             android:nextFocusRight="@id/button"
             android:nextFocusUp="@id/button"
             android:nextFocusDown="@id/button"
+            android:background="@drawable/lb_pill_button"
+            android:minHeight="48dp"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false"
+            android:textColor="@color/lb_pill_button_text"
+            android:textSize="17sp"
             style="?android:attr/buttonStyle"/>
     </LinearLayout>
 

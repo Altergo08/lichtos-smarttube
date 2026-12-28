@@ -2,15 +2,20 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ImageView.ScaleType;
 import android.widget.ProgressBar;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.Glide;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -29,6 +34,7 @@ public class ComplexImageView extends RelativeLayout {
     private FrameLayout mPreviewContainer;
     private ProgressBar mProgressBar;
     private TextView mBadgeText;
+    private final GradientDrawable mBadgeShape = new GradientDrawable();
     private ViewGroup mProgressContainer;
     private int mPreviewWidth;
     private int mPreviewHeight;
@@ -56,9 +62,21 @@ public class ComplexImageView extends RelativeLayout {
         inflate(getContext(), R.layout.text_badge_image_view, this);
         mMainImage = findViewById(R.id.main_image);
         mBadgeText = findViewById(R.id.extra_text_badge);
+        mBadgeShape.setCornerRadius(getResources().getDimension(R.dimen.badge_corner));
+        mBadgeText.setBackground(mBadgeShape);
         mProgressBar = findViewById(R.id.clip_progress);
         mProgressContainer = findViewById(R.id.clip_info);
         mPreviewContainer = findViewById(R.id.preview_container);
+        // Пока картинка едет из сети, на её месте лежит плашка той же формы
+        setBackgroundColor(ContextCompat.getColor(getContext(), R.color.card_default_background_dark));
+        float corner = getResources().getDimension(R.dimen.card_picture_corner);
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), Math.min(corner, view.getHeight() / 2f));
+            }
+        });
+        setClipToOutline(true);
     }
 
     /**
@@ -109,7 +127,7 @@ public class ComplexImageView extends RelativeLayout {
             return;
         }
 
-        mBadgeText.setBackgroundColor(color);
+        mBadgeShape.setColor(color);
     }
 
     /**

@@ -101,6 +101,9 @@ public class FocusHighlightHelper {
         void setFocusLevel(float level) {
             mFocusLevel = level;
             float scale = 1f + mScaleDiff * level;
+            // Карточка двигается готовой картинкой: без неё каждый кадр рисуются все её части,
+            // а буквы ещё и заново под каждый размер. Выбранная стоит увеличенной, ей нужна чёткость.
+            mView.setLayerType(level == 1f ? View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE, null);
             mView.setScaleX(scale);
             mView.setScaleY(scale);
             if (mWrapper != null) {

@@ -39,6 +39,8 @@ import java.util.List;
 
 class YouTubeContentService implements ContentService {
     private static final String TAG = YouTubeContentService.class.getSimpleName();
+    /** Ряд на экране телевизора: меньше карточек выглядит оборванным. */
+    private static final int ENOUGH_VIDEOS = 5;
     private static final int MAX_SECTION_LIST_PAGES = 50;
     private static YouTubeContentService sInstance;
 
@@ -183,11 +185,39 @@ class YouTubeContentService implements ContentService {
 
         checkSigned();
 
-        kotlin.Pair<List<MediaGroup>, String> home = getBrowseService2().getHome();
+        MediaGroup recommended = firstFilled(getBrowseService2().getHome());
 
-        List<MediaGroup> groups = home != null ? home.getFirst() : null;
+        // Без входа в аккаунт рекомендаций нет, а лента на главном экране пустой быть не должна.
+        if (recommended == null) {
+            recommended = firstFilled(getBrowseService2().getMusic());
+        }
 
-        return groups != null && !groups.isEmpty() ? groups.get(0) : null;
+        return recommended != null ? recommended : firstFilled(getBrowseService2().getGaming());
+    }
+
+    /** Первой подборкой YouTube может прислать пустую или ряд плейлистов: в ленте такие карточки некуда вести. */
+    private static MediaGroup firstFilled(kotlin.Pair<List<MediaGroup>, String> rows) {
+        List<MediaGroup> groups = rows != null ? rows.getFirst() : null;
+
+        if (groups != null) {
+            for (MediaGroup group : groups) {
+                List<MediaItem> items = group != null ? group.getMediaItems() : null;
+                int videos = 0;
+                if (items != null) {
+                    for (MediaItem item : items) {
+                        if (item != null && item.getVideoId() != null) {
+                            videos++;
+                        }
+                    }
+                }
+                if (videos >= ENOUGH_VIDEOS) {
+                    Log.d(TAG, "Recommended videos: %s", videos);
+                    return group;
+                }
+            }
+        }
+
+        return null;
     }
 
     @Override

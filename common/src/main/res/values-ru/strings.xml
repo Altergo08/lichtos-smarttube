@@ -12,9 +12,9 @@
     <string name="subscriptions_signin_title">Смотрите новые видео с каналов, на которые вы подписаны</string>
     <string name="subscriptions_signin_subtitle">Для начала вам нужно войти в аккаунт.</string>
     <string name="subscriptions_signin_button_text">ВОЙТИ</string>
-    <string name="library_signin_to_show_more">Здесь находятся понравившиеся, сохраненные и видео из подписок</string>
+    <string name="library_signin_to_show_more">Войди в аккаунт, и здесь появятся твои подписки и сохранённые видео</string>
     <string name="library_signin_subtitle">Чтобы увидеть их, войдите в аккаунт.</string>
-    <string name="action_signin">ВОЙТИ</string>
+    <string name="action_signin">Войти</string>
     <string name="title_video_formats">Видеоформат</string>
     <string name="title_audio_formats">Аудиоформат</string>
     <string name="subtitle_category_title">Субтитры</string>
@@ -22,7 +22,7 @@
     <string name="video_max_quality">Авто (макс. качество)</string>
     <string name="audio_max_quality">Авто (макс. качество)</string>
     <string name="subtitles_disabled">Субтитры отключены</string>
-    <string name="auto_frame_rate">Auto Frame Rate</string>
+    <string name="auto_frame_rate">Частота кадров</string>
     <string name="frame_rate_correction">Исправлять fps:\n%s</string>
     <string name="category_background_playback">Фоновое воспроизведение</string>
     <string name="not_implemented">Пока не готово</string>
@@ -45,6 +45,9 @@
     <string name="section_is_empty">Здесь ничего нет</string>
     <string name="dialog_add_to_playlist">Добавить/Удалить из плейлиста</string>
     <string name="msg_signed_users_only">Необходимо войти в вккаунт</string>
+    <string name="msg_offline">Нет интернета\nВидео появятся сами, как только он вернётся.</string>
+    <string name="msg_youtube_silent">YouTube сейчас не отвечает\nЧерез полминуты попробую ещё раз.</string>
+    <string name="action_open_wifi">Открыть Wi‑Fi</string>
     <string name="msg_cant_load_content">Не получилось загрузить содержимое.\n1) Включите историю просмотров.\n2) Проверьте дату и время на устройстве.\n3) Проверьте сетевое подключение.\n4) Проверьте настройки прокси.\n5) Попробуйте войти в аккаунт.\n6) Возможно, здесь ничего нет.</string>
     <string name="title_video_presets">Профили видео</string>
     <string name="settings_accounts">Аккаунты</string>
@@ -246,7 +249,7 @@
     <string name="unpin_group_from_sidebar">Удалить группу подписок</string>
     <string name="unpinned_from_sidebar">Удалено из боковой панели</string>
     <string name="dialog_select_country">Страна</string>
-    <string name="settings_language_country">Язык/Страна</string>
+    <string name="settings_language_country">Язык и страна</string>
     <string name="share_embed_link">Поделиться встраиваемой ссылкой</string>
     <string name="card_text_scroll_factor">Скорость прокрутки текста карточки</string>
     <string name="preferred_update_source">Выбрать источник обновлений</string>
@@ -269,7 +272,7 @@
     <string name="covid_news_row_name">Новости о коронавирусе COVID-19</string>
     <string name="enable_voice_search">Включить глобальный поиск (требуется поддержка прошивки)</string>
     <string name="subscribe_unsubscribe_from_channel">Подписаться/Отписаться от канала</string>
-    <string name="app_backup_restore">Бэкап и восстановление</string>
+    <string name="app_backup_restore">Копия настроек</string>
     <string name="app_backup">Резервное копирование данных приложения</string>
     <string name="app_restore">Восстановить данные приложения</string>
     <string name="skip_each_segment_once">Не пропускать сегменты повторно</string>
@@ -281,7 +284,7 @@
     <string name="option_disabled">Отключено</string>
     <string name="live_now_row_name">Сейчас в эфире</string>
     <string name="run_in_background">Фоновое воспроизведение</string>
-    <string name="settings_remote_control">Дистанционное управление</string>
+    <string name="settings_remote_control">Трансляция</string>
     <string name="background_service_started">Фоновый сервис запущен</string>
     <string name="dialog_add_to">Добавить в %s</string>
     <string name="dialog_remove_from">Удалить из %s</string>

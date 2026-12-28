@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Боковое меню: свёрнутое остаётся полоской значков, раскрытое показывает подписи. -->
+<resources>
+    <!-- Сколько места полоска забирает у содержимого -->
+    <dimen name="lb_rail_shift">32dp</dimen>
+    <dimen name="lb_rail_closed_width">80dp</dimen>
+    <dimen name="lb_rail_padding_top">46dp</dimen>
+    <dimen name="lb_rail_padding_bottom">24dp</dimen>
+
+    <!-- Строка поиска на своём экране: в покое и под фокусом -->
+    <color name="lb_search_bar_rest">#FF1E1A33</color>
+    <color name="lb_search_bar_focus">#FFE9E2FF</color>
+    <color name="lb_orb_icon_focus">#FF17122B</color>
+</resources>

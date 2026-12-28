@@ -68,3 +68,9 @@ allprojects {
         // }
     }
 }
+// Часть модулей не называет сборочные инструменты, и плагин ищет свою старую версию, которой в SDK нет.
+subprojects {
+    plugins.withId('com.android.library') {
+        android.buildToolsVersion '36.0.0'
+    }
+}

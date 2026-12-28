@@ -72,6 +72,10 @@ public class PlaybackControlsRow extends Row {
          */
         public void onBufferedPositionChanged(PlaybackControlsRow row, long bufferedProgressMs) {
         }
+
+        /** Видео пошло или встало. */
+        public void onPlayingChanged(PlaybackControlsRow row, boolean playing) {
+        }
     }
 
     /**
@@ -774,6 +778,7 @@ public class PlaybackControlsRow extends Row {
     private long mCurrentTimeMs;
     private long mBufferedProgressMs;
     private OnPlaybackProgressCallback mListener;
+    private boolean mPlaying;
 
     /**
      * Constructor for a PlaybackControlsRow that displays some details from
@@ -1013,6 +1018,19 @@ public class PlaybackControlsRow extends Row {
      * Sets the buffered progress for the playback controls row.
      * @param ms Buffered progress in milliseconds of long type.
      */
+    public void setPlaying(boolean playing) {
+        if (mPlaying != playing) {
+            mPlaying = playing;
+            if (mListener != null) {
+                mListener.onPlayingChanged(this, playing);
+            }
+        }
+    }
+
+    public boolean isPlaying() {
+        return mPlaying;
+    }
+
     public void setBufferedPosition(long ms) {
         if (mBufferedProgressMs != ms) {
             mBufferedProgressMs = ms;

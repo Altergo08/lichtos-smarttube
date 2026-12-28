@@ -147,6 +147,11 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             public void onBufferedPositionChanged(PlaybackControlsRow row, long ms) {
                 setBufferedPosition(ms);
             }
+
+            @Override
+            public void onPlayingChanged(PlaybackControlsRow row, boolean playing) {
+                mProgressBar.setPlaying(playing);
+            }
         };
 
         void updateProgressInSeek(boolean forward) {
@@ -1108,6 +1113,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         vh.setTotalTime(row.getDuration());
         vh.setCurrentPosition(row.getCurrentPosition());
         vh.setBufferedPosition(row.getBufferedPosition());
+        vh.mProgressBar.setPlaying(row.isPlaying());
         row.setOnPlaybackProgressChangedListener(vh.mListener);
     }
 
