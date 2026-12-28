@@ -28,6 +28,7 @@ public class AppDialogActivity extends MotherActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        overridePendingTransition(R.anim.panel_in, R.anim.stay);
         setContentView(R.layout.fragment_app_settings);
         // Can't use getSupportFragmentManager because AppDialogFragment isn't subclass of androidx fragment
         mFragment = (AppDialogFragment) getFragmentManager().findFragmentById(R.id.app_settings_fragment);
@@ -72,8 +73,13 @@ public class AppDialogActivity extends MotherActivity {
 
         // Toggle dialog
         if (!mFragment.isOverlay() && (KeyHelpers.isLeftRightKey(event.getKeyCode()) || KeyHelpers.isMenuKey(event.getKeyCode()))) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                finish();
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                // Влево — на шаг назад, как и открывали. Вправо панели некуда, и раньше она внезапно пропадала
+                if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT && mFragment.canGoBack()) {
+                    mFragment.goBack();
+                } else if (event.getKeyCode() != KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    finish();
+                }
             }
             return true;
         }
@@ -118,6 +124,7 @@ public class AppDialogActivity extends MotherActivity {
 
         // Destroy dialog when BACK is pressed. NoHistory isn't reliable if combined with singleInstance
         finishReally();
+        overridePendingTransition(0, R.anim.panel_out);
     }
 
     @Override

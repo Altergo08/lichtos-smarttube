@@ -1,20 +1,15 @@
 package com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.ParseContext;
-import com.jayway.jsonpath.PathNotFoundException;
 import com.liskovsoft.googlecommon.common.converters.jsonpath.JsonPathObj;
-import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
-import com.liskovsoft.googlecommon.common.converters.jsonpath.JsonPath;
 import com.liskovsoft.googlecommon.common.helpers.ReflectionHelper;
 
 import java.io.InputStream;
-import java.lang.annotation.Annotation;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
@@ -39,29 +34,28 @@ public class JsonPathTypeAdapter<T> {
     public final T read(InputStream is) {
         is = process(is);
 
-        String jsonContent = null;
+        JsonElement json = null;
 
-        String[] jsonPath = getJsonPath(getGenericType());
+        JsonTreePath[] jsonPath = JsonModel.getPaths(getGenericType());
 
         if (jsonPath != null) { // annotation on the same collection class
-            DocumentContext parser = mParser.parse(is);
-            for (String path : jsonPath) {
-                try {
-                    jsonContent = parser.read(path).toString();
+            JsonElement root = mParser.parse(is).json();
+            for (JsonTreePath path : jsonPath) {
+                json = (JsonElement) path.read(root, mParser);
+
+                if (json != null) {
                     break;
-                } catch (PathNotFoundException e) {
-                    Log.e(TAG, e.getMessage());
                 }
             }
         } else { // annotation on field
-            jsonContent = Helpers.toString(is);
+            json = parse(is);
         }
 
-        T result = (T) readType(getGenericType(), jsonContent);
+        T result = (T) readType(getGenericType(), json);
 
         //if (result == null) {
         //    // Dump root object
-        //    ReflectionHelper.dumpDebugInfo(getGenericType(), jsonContent);
+        //    ReflectionHelper.dumpDebugInfo(getGenericType(), json);
         //}
 
         return result;
@@ -78,8 +72,25 @@ public class JsonPathTypeAdapter<T> {
         return mType;
     }
 
-    private Object readType(Class<?> type, String jsonContent) {
-        if (type == null || jsonContent == null) {
+    private JsonElement parse(InputStream is) {
+        if (is == null) {
+            return null;
+        }
+
+        try {
+            return mParser.parse(is).json();
+        } catch (Exception e) { // not a json or the connection is broken
+            e.printStackTrace();
+        }
+
+        return null;
+    }
+
+    /**
+     * Вложенное читается из уже разобранного дерева: раньше каждый кусок превращался обратно в текст и разбирался заново.
+     */
+    private Object readType(Class<?> type, JsonElement json) {
+        if (type == null || json == null) {
             return null;
         }
 
@@ -87,15 +98,11 @@ public class JsonPathTypeAdapter<T> {
         boolean done = false;
 
         try {
-            Constructor<?> constructor = type.getConstructor();
-            obj = constructor.newInstance();
+            JsonModel model = JsonModel.of(type);
+            obj = model.newInstance();
 
-            DocumentContext parser = mParser.parse(jsonContent);
-
-            List<Field> fields = ReflectionHelper.getAllFields(type);
-
-            for (Field field : fields) {
-                boolean result = processField(field, obj, type, parser);
+            for (JsonModel.Item item : model.getItems()) {
+                boolean result = processField(item, obj, json);
 
                 // At least one field is set
                 if (result) {
@@ -109,25 +116,19 @@ public class JsonPathTypeAdapter<T> {
         return done ? obj : null;
     }
 
-    private boolean processField(Field field, Object obj, Class<?> type, DocumentContext parser) {
+    private boolean processField(JsonModel.Item item, Object obj, JsonElement json) {
         //Log.d(TAG, "Processing on thread: %s", Thread.currentThread().getName());
 
         boolean done = false;
-        field.setAccessible(true);
-        String[] jsonPath = getJsonPath(field);
-
-        if (jsonPath == null) {
-            return false;
-        }
+        Field field = item.field;
 
         Object jsonVal = null;
 
-        for (String path : jsonPath) {
-            try {
-                jsonVal = parser.read(path);
+        for (JsonTreePath path : item.paths) {
+            jsonVal = path.read(json, mParser);
+
+            if (jsonVal != null) {
                 break;
-            } catch (PathNotFoundException e) {
-                Log.d(TAG, type.getSimpleName() + ": Path not found: " + path);
             }
         }
 
@@ -137,7 +138,7 @@ public class JsonPathTypeAdapter<T> {
 
         try {
             if (JsonPathObj.class.isAssignableFrom(field.getType())) {
-                Object val = readType(field.getType(), jsonVal.toString());
+                Object val = readType(field.getType(), (JsonElement) jsonVal);
                 field.set(obj, val);
             } else if (jsonVal instanceof JsonArray) {
                 List<Object> list = null;
@@ -148,21 +149,21 @@ public class JsonPathTypeAdapter<T> {
                     return false;
                 }
 
-                for (Object jsonObj : (JsonArray) jsonVal) {
-                    Object item;
+                for (JsonElement jsonObj : (JsonArray) jsonVal) {
+                    Object listItem;
 
                     if (jsonObj instanceof JsonPrimitive) {
-                        item = parsePrimitive((JsonPrimitive) jsonObj);
+                        listItem = parsePrimitive((JsonPrimitive) jsonObj);
                     } else {
-                        item = readType(myType, jsonObj.toString());
+                        listItem = readType(myType, jsonObj);
                     }
 
-                    if (item != null) {
+                    if (listItem != null) {
                         if (list == null) {
                             list = new ArrayList<>();
                         }
 
-                        list.add(item);
+                        list.add(listItem);
                     }
                 }
 
@@ -172,7 +173,7 @@ public class JsonPathTypeAdapter<T> {
 
                 field.set(obj, val);
             } else if (jsonVal instanceof JsonObject) {
-                Object val = readType(field.getType(), jsonVal.toString());
+                Object val = readType(field.getType(), (JsonElement) jsonVal);
                 field.set(obj, val);
             }
 
@@ -184,28 +185,6 @@ public class JsonPathTypeAdapter<T> {
         }
 
         return done;
-    }
-
-    private String[] getJsonPath(Class<?> type) {
-        Annotation[] annotations = type.getAnnotations();
-
-        return getJsonPath(annotations);
-    }
-
-    private String[] getJsonPath(Field field) {
-        Annotation[] annotations = field.getAnnotations();
-
-        return getJsonPath(annotations);
-    }
-
-    private String[] getJsonPath(Annotation[] annotations) {
-        for (Annotation annotation : annotations) {
-            if (annotation instanceof JsonPath) {
-                return ((JsonPath) annotation).value();
-            }
-        }
-
-        return null;
     }
 
     private Object parsePrimitive(JsonPrimitive jsonVal) {

@@ -320,6 +320,8 @@
     <string name="action_playlist_add">Add to playlist</string>
     <string name="action_video_stats">Video stats</string>
     <string name="action_subscribe">Subscribe</string>
+    <string name="action_subscribed">Subscribed</string>
+    <string name="action_more">More</string>
     <string name="action_channel">Open channel</string>
     <string name="action_pip">PIP</string>
     <string name="action_video_info">Video description</string>
@@ -476,11 +478,26 @@
     <string name="signin_view_title">User Code is loading…</string>
     <string name="signin_view_description">To sign-in enter this code on page %s\nNOTE. Works only with Firefox or Chrome browsers.</string>
     <string name="signin_view_action_text">Done</string>
+    <string name="signin_title">Sign in</string>
+    <string name="signin_steps">Open %s on your phone and enter this code. Or just point the camera at the square.</string>
+    <string name="signin_failed">Could not get the code. Check the internet connection.</string>
+    <string name="try_again">Try again</string>
+    <string name="device_link_title">Watch from your phone</string>
+    <string name="device_link_steps">Open YouTube on your phone, go to Settings, Watch on TV, and enter this code.</string>
     <string name="require_checked">Requires \"%s\"</string>
     <string name="msg_press_again_to_exit">Press again to exit</string>
     <string name="player_remaining_time">Remaining: %s</string>
     <string name="player_ending_time">Ends at %s</string>
     <string name="badge_new_content">NEW CONTENT</string>
+    <string name="badge_new">New</string>
+    <string name="msg_offline_past">No internet. Showing the previous feed for now.</string>
+    <string name="video_error_offline">No internet. The video will start on its own once it is back.</string>
+    <string name="video_error_source">YouTube did not send the video. Trying another way.</string>
+    <string name="video_error_device">The box could not play this quality. Trying another one.</string>
+    <string name="video_error_subtitles">Subtitles did not load, playing without them.</string>
+    <string name="video_error_retry">The video did not start. Trying again.</string>
+    <string name="video_error_restart">The address of YouTube was not found. Restarting the app.</string>
+    <string name="msg_silent_past">YouTube isn\'t responding. Showing the previous feed for now.</string>
     <string name="badge_live">LIVE</string>
     <string name="add_device_view_description">To link the device enter this code on your phone\'s YouTube app in section Settings/Watch on TV\nNOTE: This only works with the Gboard keyboard!</string>
     <string name="playback_controls_repeat_pause">Repeat Pause</string>
@@ -766,4 +783,10 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
+    <string name="subtitles_absent">No subtitles here</string>
+    <string name="subtitle_translated">%s (auto)</string>
+    <string name="failed_offline">No internet. Try again when it is back</string>
+    <string name="failed_try_again">Something went wrong. Try again</string>
+    <string name="link_unknown">This link is not something YouTube can open</string>
+    <string name="header_live">Live</string>
 </resources>

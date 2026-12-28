@@ -73,21 +73,25 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     public static final int TOP_BUTTON_SEARCH = 1 << 2;
     public static final int TOP_BUTTON_DEFAULT = TOP_BUTTON_SEARCH | TOP_BUTTON_BROWSE_ACCOUNTS;
     public static final long UI_TWEAK_ROUNDED_CORNERS = 1;
-    public static final long MENU_ITEM_DEFAULT = MENU_ITEM_PIN_TO_SIDEBAR | MENU_ITEM_NOT_INTERESTED | MENU_ITEM_NOT_RECOMMEND_CHANNEL
+    public static final long MENU_ITEM_DEFAULT = MENU_ITEM_PIN_TO_SIDEBAR | MENU_ITEM_ADD_TO_WATCH_LATER | MENU_ITEM_NOT_INTERESTED | MENU_ITEM_NOT_RECOMMEND_CHANNEL
             | MENU_ITEM_REMOVE_FROM_HISTORY | MENU_ITEM_BLOCK_CHANNEL | MENU_ITEM_MOVE_SECTION_UP | MENU_ITEM_MOVE_SECTION_DOWN
             | MENU_ITEM_RENAME_SECTION | MENU_ITEM_SAVE_REMOVE_PLAYLIST | MENU_ITEM_ADD_TO_PLAYLIST | MENU_ITEM_CREATE_PLAYLIST
             | MENU_ITEM_RENAME_PLAYLIST | MENU_ITEM_ADD_TO_NEW_PLAYLIST | MENU_ITEM_STREAM_REMINDER | MENU_ITEM_PLAYLIST_ORDER
             | MENU_ITEM_OPEN_CHANNEL | MENU_ITEM_REMOVE_FROM_SUBSCRIPTIONS | MENU_ITEM_PLAY_NEXT | MENU_ITEM_OPEN_PLAYLIST
             | MENU_ITEM_SUBSCRIBE | MENU_ITEM_CLEAR_HISTORY;
+    /** Сверху то, что нажимают чаще. То, о чём потом жалеют, — внизу. */
     private static final Long[] MENU_ITEM_DEFAULT_ORDER = {
-            MENU_ITEM_EXIT_FROM_PIP, MENU_ITEM_PLAY_VIDEO, MENU_ITEM_PLAY_VIDEO_INCOGNITO, MENU_ITEM_PLAY_FROM_START, MENU_ITEM_REMOVE_FROM_HISTORY,
-            MENU_ITEM_STREAM_REMINDER, MENU_ITEM_RECENT_PLAYLIST, MENU_ITEM_ADD_TO_WATCH_LATER, MENU_ITEM_ADD_TO_PLAYLIST, MENU_ITEM_CREATE_PLAYLIST,
-            MENU_ITEM_RENAME_PLAYLIST, MENU_ITEM_ADD_TO_NEW_PLAYLIST, MENU_ITEM_NOT_INTERESTED, MENU_ITEM_NOT_RECOMMEND_CHANNEL, MENU_ITEM_BLOCK_CHANNEL,
-            MENU_ITEM_REMOVE_FROM_SUBSCRIPTIONS, MENU_ITEM_MARK_AS_WATCHED, MENU_ITEM_PLAYLIST_ORDER, MENU_ITEM_PLAY_NEXT, MENU_ITEM_ADD_TO_QUEUE,
-            MENU_ITEM_SHOW_QUEUE, MENU_ITEM_OPEN_CHANNEL, MENU_ITEM_OPEN_PLAYLIST, MENU_ITEM_SUBSCRIBE, MENU_ITEM_EXCLUDE_FROM_CONTENT_BLOCK,
-            MENU_ITEM_PIN_TO_SIDEBAR, MENU_ITEM_SAVE_REMOVE_PLAYLIST, MENU_ITEM_OPEN_DESCRIPTION, MENU_ITEM_OPEN_COMMENTS, MENU_ITEM_SHARE_LINK,
-            MENU_ITEM_SHARE_EMBED_LINK, MENU_ITEM_SHARE_QR_LINK, MENU_ITEM_SELECT_ACCOUNT, MENU_ITEM_TOGGLE_HISTORY, MENU_ITEM_CLEAR_HISTORY,
-            MENU_ITEM_MOVE_SECTION_UP, MENU_ITEM_MOVE_SECTION_DOWN, MENU_ITEM_RENAME_SECTION, MENU_ITEM_UPDATE_CHECK
+            MENU_ITEM_EXIT_FROM_PIP, MENU_ITEM_PLAY_VIDEO, MENU_ITEM_PLAY_VIDEO_INCOGNITO, MENU_ITEM_PLAY_FROM_START,
+            MENU_ITEM_REMOVE_FROM_HISTORY, MENU_ITEM_REMOVE_FROM_SUBSCRIPTIONS, MENU_ITEM_STREAM_REMINDER,
+            MENU_ITEM_ADD_TO_WATCH_LATER, MENU_ITEM_NOT_INTERESTED, MENU_ITEM_OPEN_CHANNEL, MENU_ITEM_SUBSCRIBE,
+            MENU_ITEM_PLAY_NEXT, MENU_ITEM_ADD_TO_QUEUE, MENU_ITEM_SHOW_QUEUE, MENU_ITEM_OPEN_PLAYLIST,
+            MENU_ITEM_RECENT_PLAYLIST, MENU_ITEM_ADD_TO_PLAYLIST, MENU_ITEM_ADD_TO_NEW_PLAYLIST, MENU_ITEM_CREATE_PLAYLIST,
+            MENU_ITEM_RENAME_PLAYLIST, MENU_ITEM_PLAYLIST_ORDER, MENU_ITEM_SAVE_REMOVE_PLAYLIST, MENU_ITEM_MARK_AS_WATCHED,
+            MENU_ITEM_OPEN_DESCRIPTION, MENU_ITEM_OPEN_COMMENTS, MENU_ITEM_PIN_TO_SIDEBAR,
+            MENU_ITEM_SHARE_LINK, MENU_ITEM_SHARE_EMBED_LINK, MENU_ITEM_SHARE_QR_LINK, MENU_ITEM_SELECT_ACCOUNT,
+            MENU_ITEM_NOT_RECOMMEND_CHANNEL, MENU_ITEM_BLOCK_CHANNEL, MENU_ITEM_EXCLUDE_FROM_CONTENT_BLOCK,
+            MENU_ITEM_TOGGLE_HISTORY, MENU_ITEM_CLEAR_HISTORY, MENU_ITEM_MOVE_SECTION_UP, MENU_ITEM_MOVE_SECTION_DOWN,
+            MENU_ITEM_RENAME_SECTION, MENU_ITEM_UPDATE_CHECK
     };
     public static final long UI_TWEAK_DEFAULT = UI_TWEAK_ROUNDED_CORNERS;
     @SuppressLint("StaticFieldLeak")
@@ -379,48 +383,6 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 null,
                 null,
                 mContext));
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_grey,
-                "App.Theme.DarkGrey.Player",
-                "App.Theme.DarkGrey.Browse",
-                "App.Theme.DarkGrey.Preferences",
-                mContext));
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_red,
-                "App.Theme.Red.Player",
-                "App.Theme.Red.Browse",
-                "App.Theme.Red.Preferences",
-                mContext));
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_grey_oled,
-                "App.Theme.DarkGrey.OLED.Player",
-                "App.Theme.DarkGrey.OLED.Browse",
-                "App.Theme.DarkGrey.Preferences",
-                mContext));
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_teal_oled,
-                "App.Theme.Leanback.OLED.Player",
-                "App.Theme.Leanback.OLED.Browse",
-                null,
-                mContext));
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_grey_monochrome,
-                "App.Theme.DarkGrey2.OLED.Player",
-                "App.Theme.DarkGrey2.OLED.Browse",
-                "App.Theme.DarkGrey.Preferences",
-                mContext));
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_blue,
-                "App.Theme.Leanback.Blue.Player",
-                "App.Theme.Leanback.Blue.Browse",
-                "App.Theme.Leanback.Blue.Preferences",
-                mContext));
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_dark_blue_oled,
-                "App.Theme.Leanback.Blue.OLED.Player",
-                "App.Theme.Leanback.Blue.OLED.Browse",
-                "App.Theme.Leanback.Blue.Preferences",
-                mContext));
     }
 
     private void restoreState() {
@@ -452,6 +414,11 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         mCardPreviewType = Helpers.parseInt(split, 21, CARD_PREVIEW_DISABLED);
         mIsUnlocalizedTitlesEnabled = Helpers.parseBoolean(split, 22, false);
         mUiTweaks = Helpers.parseLong(split, 23, UI_TWEAK_DEFAULT);
+
+        // Старый порядок запомнился сам, его никто не выбирал. Дальше переставлять можно в настройках
+        if (!Helpers.parseBoolean(split, 24, false)) {
+            mMenuItemsOrdered.clear();
+        }
 
         int idx = -1;
         for (Long menuItem : MENU_ITEM_DEFAULT_ORDER) {
@@ -499,7 +466,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 mIsUploadsOldLookEnabled, mIsUploadsAutoLoadEnabled, mCardTextScrollSpeed, mMenuItems, mTopButtons,
                 null, mThumbQuality, mIsCardMultilineSubtitleEnabled, Helpers.mergeList(mMenuItemsOrdered),
                 mIsChannelsFilterEnabled, mIsChannelSearchBarEnabled, mIsPinnedChannelRowsEnabled, mCardPreviewType,
-                mIsUnlocalizedTitlesEnabled, mUiTweaks));
+                mIsUnlocalizedTitlesEnabled, mUiTweaks, true));
     }
 
     public static class ColorScheme {

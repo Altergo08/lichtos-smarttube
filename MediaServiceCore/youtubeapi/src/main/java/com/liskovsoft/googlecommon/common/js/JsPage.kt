@@ -16,7 +16,7 @@ internal class JsPageException(message: String, cause: Throwable? = null): Runti
 
 /**
  * Выполняет скрипты в невидимой странице системного WebView. Сети у страницы нет, а код YouTube живёт в отдельном процессе.
- * Страница одна на всех и остаётся между скриптами вместе с их глобальными переменными. Без дела закрывается сама.
+ * Страница одна на всех и остаётся между скриптами вместе с их глобальными переменными. Без дела закрывается сама, см. [keep].
  * Из главного потока звать нельзя: WebView работает в нём же, и ответа не дождаться.
  */
 internal object JsPage {
@@ -76,7 +76,8 @@ internal object JsPage {
     private val main = Handler(Looper.getMainLooper())
     private val lock = Any()
     private val bridge = Bridge()
-    private val closeIdle = Runnable { if (bridge.job == null) page?.let { drop(it) } }
+    private val closeIdle = Runnable { if (bridge.job == null && !isKept) page?.let { drop(it) } }
+    @Volatile private var isKept = false
     /** Меняется только в главном потоке. */
     @Volatile private var page: WebView? = null
 
@@ -84,6 +85,13 @@ internal object JsPage {
     val life: Int
         get() = if (page == null) 0 else opened
     @Volatile private var opened = 0
+
+    /** Не закрывать страницу без дела: скоро снова понадобится. */
+    fun keep(isKept: Boolean) {
+        this.isKept = isKept
+        main.removeCallbacks(closeIdle)
+        main.postDelayed(closeIdle, IDLE_MS)
+    }
 
     /** Отдаёт значение последнего выражения. Скрипт читает input вызовом jsPage.input(). */
     fun run(script: String, input: String = ""): String? {
@@ -104,6 +112,7 @@ internal object JsPage {
                 }
             } finally {
                 bridge.job = null
+                main.removeCallbacks(closeIdle)
                 main.postDelayed(closeIdle, IDLE_MS)
             }
             job.error?.let { throw JsPageException(it) }

@@ -81,7 +81,8 @@ public final class GridWarmer {
 
     private void step() {
         mScheduled = false;
-        if (!mGrid.isAttachedToWindow() || !mGrid.isShown()) {
+        // Без фокуса окна поверх уже открывается ролик или диалог: главный поток нужен им
+        if (!mGrid.isAttachedToWindow() || !mGrid.isShown() || !mGrid.hasWindowFocus()) {
             return;
         }
         long quiet = SystemClock.uptimeMillis() - mLastMove;

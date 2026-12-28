@@ -1,7 +1,5 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
-import android.annotation.SuppressLint;
-
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.PoTokenError;
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrBackoffError;
 import com.google.android.exoplayer2.source.sabr.parser.exceptions.SabrReloadPlayerError;
@@ -18,6 +16,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.BufferingDetector;
 import com.liskovsoft.smartyoutubetv2.common.misc.BufferingDetector.OnLongBuffering;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.smartyoutubetv2.common.utils.NetworkReturn;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
@@ -25,6 +24,7 @@ import java.util.List;
 
 public class ErrorFixerController extends BasePlayerController implements OnLongBuffering {
     private static final String TAG = ErrorFixerController.class.getSimpleName();
+    private static final long SAME_TEXT_PAUSE_MS = 30_000;
     private static final long STREAM_END_THRESHOLD_MS = 180_000;
     private static final long VIDEO_END_THRESHOLD_MS = 3_000;
     private static final int MAX_SABR_ERROR_FIX_ATTEMPTS = 1;
@@ -32,6 +32,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
     private VideoLoaderController mVideoLoaderController;
     private String mSabrErrorFixVideoId;
     private int mSabrErrorFixAttempts;
+    private int mShownTextResId;
+    private long mShownTimeMs;
 
     @Override
     public void onInit() {
@@ -70,7 +72,11 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return;
         }
 
-        if (isStreamEnded() || isVideoNearEnd()) {
+        if (NetworkReturn.isOffline(getContext())) {
+            // Адреса и способ загрузки тут ни при чём, менять их незачем
+            explain(R.string.video_error_offline);
+            mVideoLoaderController.reloadVideo();
+        } else if (isStreamEnded() || isVideoNearEnd()) {
             // SABR may never deliver the tail of the last segment, so the engine never reaches STATE_ENDED.
             // Reloading here restarts the video from 0 (position near the end is treated as 'watched').
             getMainController().onPlayEnd();
@@ -88,7 +94,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
                 // Exclude possible PoToken errors. Upon resume there's no 60 sec PoToken attestation window, so a resumed video fails instantly.
                 // Wrong DNS resolving could cause hanging at start
                 // Do switch to only engine that respects custom DNS settings
-                MessageHelpers.showLongMessage(getContext(), "Fixing incorrect DNS resolution. App restart needed...");
+                explain(R.string.video_error_restart);
                 getPlayerTweaksData().setPlayerDataSource(requiredEngine);
                 getPlayerTweaksData().setPreferredDnsType(customDns);
                 if (!isCustomDnsEnabled) {
@@ -99,7 +105,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
                 }
             } else {
                 // Also, some clients like ANDROID_REEL may just hang at start
-                MessageHelpers.showLongMessage(getContext(), "Fixing stalled client...");
+                explain(R.string.video_error_source);
                 YouTubeServiceManager.instance().switchNextClientNow();
                 mVideoLoaderController.reloadVideo();
             }
@@ -201,7 +207,8 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return false;
         }
 
-        MessageHelpers.showLongMessage(getContext(), "%s. Attempt: %s", error.getMessage(), mSabrErrorFixAttempts);
+        Log.e(TAG, "%s. Attempt: %s", error.getMessage(), mSabrErrorFixAttempts);
+        explain(R.string.video_error_source);
         mVideoLoaderController.reloadVideo();
         return true;
     }
@@ -220,8 +227,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         boolean restartEngine = true;
         boolean showMessage = true;
         String errorContent = error != null ? error.getMessage() : null;
-        String errorTitle = getErrorTitle(type, rendererIndex);
-        String errorMessage = errorTitle + "\n" + errorContent;
+        String errorMessage = "Player error " + type + "/" + rendererIndex + ": " + errorContent;
 
         if (Helpers.startsWithAny(errorContent, "Unable to connect to")) {
             // No internet connection or WRONG DATE on the device
@@ -307,10 +313,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         }
 
         if (showMessage) {
-            MessageHelpers.showLongMessage(getContext(), errorMessage);
-            if (getPlayer() != null) {
-                getPlayer().setTitle(errorContent);
-            }
+            explain(getEngineErrorText(type, rendererIndex));
         }
 
         if (restartEngine) {
@@ -321,55 +324,31 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         }
     }
 
-    @SuppressLint("StringFormatMatches")
-    private String getErrorTitle(int type, int rendererIndex) {
-        String errorTitle;
-        int msgResId;
-
-        switch (type) {
-            // Some ciphered data could be outdated.
-            // Might happen when the app wasn't used quite a long time.
-            case PlayerEventListener.ERROR_TYPE_SOURCE:
-                switch (rendererIndex) {
-                    case PlayerEventListener.RENDERER_INDEX_VIDEO:
-                        msgResId = R.string.msg_player_error_video_source;
-                        break;
-                    case PlayerEventListener.RENDERER_INDEX_AUDIO:
-                        msgResId = R.string.msg_player_error_audio_source;
-                        break;
-                    case PlayerEventListener.RENDERER_INDEX_SUBTITLE:
-                        msgResId = R.string.msg_player_error_subtitle_source;
-                        break;
-                    default:
-                        msgResId = R.string.unknown_source_error;
-                }
-                errorTitle = getContext().getString(msgResId);
-                break;
-            case PlayerEventListener.ERROR_TYPE_RENDERER:
-                switch (rendererIndex) {
-                    case PlayerEventListener.RENDERER_INDEX_VIDEO:
-                        msgResId = R.string.msg_player_error_video_renderer;
-                        break;
-                    case PlayerEventListener.RENDERER_INDEX_AUDIO:
-                        msgResId = R.string.msg_player_error_audio_renderer;
-                        break;
-                    case PlayerEventListener.RENDERER_INDEX_SUBTITLE:
-                        msgResId = R.string.msg_player_error_subtitle_renderer;
-                        break;
-                    default:
-                        msgResId = R.string.unknown_renderer_error;
-                }
-                errorTitle = getContext().getString(msgResId);
-                break;
-            case PlayerEventListener.ERROR_TYPE_UNEXPECTED:
-                errorTitle = getContext().getString(R.string.player_unexpected_error);
-                break;
-            default:
-                errorTitle = getContext().getString(R.string.msg_player_error, type);
-                break;
+    /** Подробности ошибки нужны только в журнале, на экране — что случилось и что будет дальше. */
+    private void explain(int textResId) {
+        String text = getContext().getString(textResId);
+        long now = System.currentTimeMillis();
+        if (textResId != mShownTextResId || now - mShownTimeMs > SAME_TEXT_PAUSE_MS) {
+            MessageHelpers.showLongMessage(getContext(), text);
+            mShownTimeMs = now;
         }
+        mShownTextResId = textResId;
+        if (getPlayer() != null) {
+            getPlayer().setTitle(text);
+        }
+    }
 
-        return errorTitle;
+    private int getEngineErrorText(int type, int rendererIndex) {
+        if (NetworkReturn.isOffline(getContext())) {
+            return R.string.video_error_offline;
+        }
+        if (rendererIndex == PlayerEventListener.RENDERER_INDEX_SUBTITLE) {
+            return R.string.video_error_subtitles;
+        }
+        if (type == PlayerEventListener.ERROR_TYPE_RENDERER) {
+            return R.string.video_error_device;
+        }
+        return type == PlayerEventListener.ERROR_TYPE_SOURCE ? R.string.video_error_source : R.string.video_error_retry;
     }
 
     public void runFormatErrorAction(Throwable error) {
@@ -388,10 +367,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         Log.e(TAG, fullMsg);
 
         if (!Helpers.containsAny(message, "fromNullable result is null")) {
-            MessageHelpers.showLongMessage(getContext(), fullMsg);
-            if (getPlayer() != null) {
-                getPlayer().setTitle(fullMsg);
-            }
+            explain(NetworkReturn.isOffline(getContext()) ? R.string.video_error_offline : R.string.video_error_source);
         }
 
         if (Utils.fixRetrofitErrors(getContext(), error)) {

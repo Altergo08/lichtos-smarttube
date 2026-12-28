@@ -34,7 +34,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.Con
 class ControlBarPresenter extends Presenter {
 
     // MOD: increase player's controls number. Origin: 7. Leanback version 1.0.0
-    static final int MAX_CONTROLS = 12;
+    static final int MAX_CONTROLS = 16;
 
     /**
      * The data type expected by this presenter.
@@ -132,15 +132,6 @@ class ControlBarPresenter extends Presenter {
             };
         }
 
-        int getChildMarginFromCenter(Context context, int numControls) {
-            // Includes margin between icons plus two times half the icon width.
-            //return getChildMarginDefault(context) + getControlIconWidth(context);
-
-            // TODO: modified
-            // Decrease margin between player's buttons
-            return getChildMarginDefault(context) + getControlIconWidth(context) / 3;
-        }
-
         void showControls(Presenter presenter) {
             ObjectAdapter adapter = getDisplayedAdapter();
             int adapterSize = adapter == null ? 0 : adapter.size();
@@ -157,8 +148,6 @@ class ControlBarPresenter extends Presenter {
                     position++) {
                 bindControlToAction(position, adapter, presenter);
             }
-            mControlBar.setChildMarginFromCenter(
-                    getChildMarginFromCenter(mControlBar.getContext(), adapterSize));
         }
 
         void bindControlToAction(int position, Presenter presenter) {

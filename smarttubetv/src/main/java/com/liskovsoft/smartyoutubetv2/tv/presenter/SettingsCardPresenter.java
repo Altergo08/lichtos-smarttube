@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.ColorMatrixColorFilter;
@@ -10,49 +11,41 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+
 import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.Presenter;
-import com.liskovsoft.sharedutils.helpers.Helpers;
+
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/** Плитка настроек: тёмный значок в цветном кружке, как в боковом меню. */
 public class SettingsCardPresenter extends Presenter {
-    private int mDefaultBackgroundColor;
-    private int mDefaultTextColor;
-    private int mSelectedBackgroundColor;
-    private int mSelectedTextColor;
+    private static final int[] TONES = {R.color.tone_rose, R.color.tone_sky, R.color.accent_from, R.color.tone_sun,
+            R.color.tone_leaf, R.color.tone_coral, R.color.tone_blue};
+
+    private List<SettingsItem> mItems = new ArrayList<>();
+
+    /** По порядку плиток раздаются цвета, чтобы соседние не совпали. */
+    public void setItems(List<SettingsItem> items) {
+        mItems = items;
+    }
 
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
         Context context = parent.getContext();
 
-        mDefaultBackgroundColor =
-                ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
-        mDefaultTextColor =
-                ContextCompat.getColor(context, R.color.card_default_text);
-        mSelectedBackgroundColor =
-                ContextCompat.getColor(context, R.color.card_selected_background_white);
-        mSelectedTextColor =
-                ContextCompat.getColor(context, R.color.card_selected_text_grey);
-
         @SuppressLint("InflateParams")
         View container = LayoutInflater.from(context).inflate(R.layout.settings_card, null);
-        container.setBackgroundColor(mDefaultBackgroundColor);
+        TextView textView = container.findViewById(android.R.id.title);
 
-        TextView textView = container.findViewById(R.id.settings_title);
-        textView.setTextColor(mDefaultTextColor);
-        ImageView imageView = container.findViewById(R.id.settings_image);
-        ColorFilter darkIcon = recolor(mSelectedTextColor, mSelectedBackgroundColor);
-
-        ViewUtil.setTextScrollSpeed(textView, getCardTextScrollSpeed(context));
+        ViewUtil.setTextScrollSpeed(textView, MainUIData.instance(context).getCardTextScrollSpeed());
 
         container.setOnFocusChangeListener((v, hasFocus) -> {
-            container.setBackgroundColor(hasFocus ? mSelectedBackgroundColor : mDefaultBackgroundColor);
-            textView.setTextColor(hasFocus ? mSelectedTextColor : mDefaultTextColor);
-            imageView.setColorFilter(hasFocus ? darkIcon : null);
-
             if (hasFocus) {
                 ViewUtil.enableMarquee(textView);
             } else {
@@ -76,13 +69,16 @@ public class SettingsCardPresenter extends Presenter {
     public void onBindViewHolder(ViewHolder viewHolder, Object item) {
         SettingsItem settingsItem = (SettingsItem) item;
 
-        TextView textView = viewHolder.view.findViewById(R.id.settings_title);
+        TextView textView = viewHolder.view.findViewById(android.R.id.title);
 
         textView.setText(settingsItem.title);
 
         if (settingsItem.imageResId > 0) {
             Context context = viewHolder.view.getContext();
+            int tone = ContextCompat.getColor(context, TONES[Math.max(0, mItems.indexOf(settingsItem)) % TONES.length]);
             ImageView imageView = viewHolder.view.findViewById(R.id.settings_image);
+            imageView.setBackgroundTintList(ColorStateList.valueOf(tone));
+            imageView.setColorFilter(recolor(ContextCompat.getColor(context, R.color.accent_text), tone));
             imageView.setImageDrawable(ContextCompat.getDrawable(context, settingsItem.imageResId));
             imageView.setVisibility(View.VISIBLE);
         }
@@ -90,13 +86,5 @@ public class SettingsCardPresenter extends Presenter {
 
     @Override
     public void onUnbindViewHolder(ViewHolder viewHolder) {
-    }
-
-    protected boolean isCardTextAutoScrollEnabled(Context context) {
-        return MainUIData.instance(context).isCardTextAutoScrollEnabled();
-    }
-
-    protected float getCardTextScrollSpeed(Context context) {
-        return MainUIData.instance(context).getCardTextScrollSpeed();
     }
 }

@@ -178,10 +178,8 @@ public class GridFragmentHelper {
 
         VideoGroup lastGroup = adapter.getAll().get(adapter.size() - 1).getGroup();
         boolean matchedRowFound = lastGroup != null
-                && lastGroup.getMediaGroup() != null
-                && lastGroup.getMediaGroup().getNextPageKey() == null
-                && group.getMediaGroup() != null
-                && group.getMediaGroup().getNextPageKey() == null
+                && lastGroup.isWhole()
+                && group.isWhole()
                 && lastGroup.getType() == group.getType()
                 && lastGroup.isShorts() == group.isShorts()
                 && (Helpers.equals(lastGroup.getTitle(), group.getTitle())

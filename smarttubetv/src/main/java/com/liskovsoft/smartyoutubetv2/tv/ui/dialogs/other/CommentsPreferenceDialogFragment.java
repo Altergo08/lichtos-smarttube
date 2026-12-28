@@ -28,7 +28,6 @@ import java.util.List;
 
 public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFragment {
     private static final String SENDER_ID = CommentsPreferenceDialogFragment.class.getSimpleName();
-    private boolean mIsTransparent;
     private CommentsReceiver mCommentsReceiver;
     private CharSequence mDialogTitle;
     private CommentGroup mCurrentGroup;
@@ -160,12 +159,6 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
             adapter.setFocusedMessage(mFocusedMessage);
         }
 
-        if (mIsTransparent) {
-            // Enable transparent shadow outline on parent (R.id.settings_preference_fragment_container)
-            ViewUtil.enableTransparentDialog(getActivity(), getParentFragment().getView());
-            // Enable transparency on child fragment itself (isn't attached to parent yet)
-            ViewUtil.enableTransparentDialog(getActivity(), view);
-        }
 
         if (PlayerTweaksData.instance(getActivity()).isCommentsPlacedLeft()) {
             ViewUtil.enableLeftDialog(getActivity(), container);
@@ -190,10 +183,6 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
             mFocusedMessage = message;
             adapter.setFocusedMessage(message);
         }
-    }
-
-    public void enableTransparent(boolean enable) {
-        mIsTransparent = enable;
     }
 
     @Override

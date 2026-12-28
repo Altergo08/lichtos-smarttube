@@ -15,6 +15,8 @@ import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService
 internal object FormatInfoWrapper {
     private enum class ProviderType { INNERTUBE, LEGACY }
     private var mCachedFormatInfo: MediaItemFormatInfo? = null
+    private var mUnplayableInfo: MediaItemFormatInfo? = null
+    private var mUnplayableTimeNs: Long = 0
     private val mInnertubeProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
         { client, videoId, clickTrackingParams -> getFormatInfoInnertube(client, videoId, clickTrackingParams) }
     private val mLegacyProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
@@ -47,6 +49,8 @@ internal object FormatInfoWrapper {
         if (videoId == null)
             return null
 
+        val askedTimeNs = System.nanoTime()
+
         try {
             synchronized(lock) {
                 //videoId = "K04WmBtVsOs"; // the testing video: Memories of Memories
@@ -56,6 +60,9 @@ internal object FormatInfoWrapper {
                 if (cachedFormatInfo != null) {
                     return cachedFormatInfo
                 }
+
+                // Пока ждали очереди, этот же ролик уже спросили и получили отказ: второй обход всех клиентов ничего не изменит
+                mUnplayableInfo?.takeIf { it.getVideoId() == videoId && mUnplayableTimeNs > askedTimeNs }?.let { return it }
 
                 checkSigned()
 
@@ -92,6 +99,7 @@ internal object FormatInfoWrapper {
     @JvmStatic
     fun invalidateCache() {
         mCachedFormatInfo = null
+        mUnplayableInfo = null
     }
 
     @JvmStatic
@@ -175,10 +183,13 @@ internal object FormatInfoWrapper {
     private fun setCachedFormatInfo(formatInfo: MediaItemFormatInfo?, clickTrackingParams: String?) {
         if (formatInfo == null || formatInfo.isUnplayable()) {
             mCachedFormatInfo = null
+            mUnplayableInfo = formatInfo
+            mUnplayableTimeNs = System.nanoTime()
             return
         }
 
         mCachedFormatInfo = formatInfo
+        mUnplayableInfo = null
         formatInfo.setClickTrackingParams(clickTrackingParams)
     }
 

@@ -583,7 +583,8 @@ public class GeneralData implements ProfileChangeListener {
         mBackupZipName = Helpers.parseStr(split, 0);
         //mBootSectionId = Helpers.parseInt(split, 1, MediaGroup.TYPE_HOME);
         //mIsSettingsSectionEnabled = Helpers.parseBoolean(split, 2, true);
-        mAppExitShortcut = Helpers.parseInt(split, 3, EXIT_DOUBLE_BACK);
+        // «Назад» сначала открывает меню, и второе такое же нажатие — уже ясная просьба выйти
+        mAppExitShortcut = Helpers.parseBoolean(split, 73, false) ? Helpers.parseInt(split, 3, EXIT_SINGLE_BACK) : EXIT_SINGLE_BACK;
         mIsReturnToLauncherEnabled = Helpers.parseBoolean(split, 4, false);
         mBackgroundShortcut = Helpers.parseInt(split, 5, BACKGROUND_PLAYBACK_SHORTCUT_HOME_BACK);
         mOldPinnedItems = Helpers.parseList(split, 6, Video::fromString);
@@ -681,7 +682,7 @@ public class GeneralData implements ProfileChangeListener {
                 mIsHideWatchedFromNotificationsEnabled, mChangelog, mPlayerExitShortcut, null, mIsFullscreenModeEnabled, null,
                 mIsRememberPinnedPositionEnabled, mSelectedItems, mIsFirstUseTooltipEnabled, mIsDeviceSpecificBackupEnabled, null,
                 null, mSearchExitShortcut, mGDriveBackupFreqDays, mLocalDriveBackupFreqDays, null,
-                mIsRemapSToSpeedToggleEnabled));
+                mIsRemapSToSpeedToggleEnabled, true));
     }
 
     @Override

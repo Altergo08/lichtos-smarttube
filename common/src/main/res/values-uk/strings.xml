@@ -470,11 +470,26 @@
     <string name="signin_view_title">Код завантажується…</string>
     <string name="signin_view_description">Шоб увійти в обліковий запис, введіть цей код на сторінці %s\nПРИМІТКА. Працює лише з браузерами Firefox або Chrome.</string>
     <string name="signin_view_action_text">Готово</string>
+    <string name="signin_title">Вхід в акаунт</string>
+    <string name="signin_steps">Відкрий на телефоні %s і введи цей код. Або просто наведи камеру на квадрат.</string>
+    <string name="signin_failed">Код не надійшов. Перевір інтернет.</string>
+    <string name="try_again">Спробувати ще раз</string>
+    <string name="device_link_title">Вмикати з телефона</string>
+    <string name="device_link_steps">Відкрий YouTube на телефоні, зайди в «Налаштування», «Дивитися на ТВ» і введи цей код.</string>
     <string name="require_checked">Потрібно \"%s\"</string>
     <string name="msg_press_again_to_exit">Натисніть ще раз для виходу</string>
     <string name="player_remaining_time">Залишилось: %s</string>
     <string name="player_ending_time">Закінчиться в %s</string>
     <string name="badge_new_content">НОВИЙ КОНТЕНТ</string>
+    <string name="badge_new">Нове</string>
+    <string name="msg_offline_past">Немає інтернету. Поки показую минулу стрічку.</string>
+    <string name="video_error_offline">Немає інтернету. Ролик увімкнеться сам, коли він повернеться.</string>
+    <string name="video_error_source">YouTube не віддав ролик. Пробую інакше.</string>
+    <string name="video_error_device">Приставка не впоралася з цією якістю. Пробую іншу.</string>
+    <string name="video_error_subtitles">Субтитри не завантажилися, вмикаю без них.</string>
+    <string name="video_error_retry">Ролик не ввімкнувся. Пробую ще раз.</string>
+    <string name="video_error_restart">Не знайшов адресу YouTube. Перезапускаю застосунок.</string>
+    <string name="msg_silent_past">YouTube не відповідає. Поки показую минулу стрічку.</string>
     <string name="badge_live">НАЖИВО</string>
     <string name="add_device_view_description">Щоб прив`язати пристрій, введіть цей код у застосунку YouTube на телефоні у розділі Налаштування/Дивитися на ТВ\nПРИМІТКА. Працює лише з клавіатурою Gboard.</string>
     <!-- END Moved strings -->
@@ -770,4 +785,10 @@
         <item quantity="many">%s секунд</item>
         <item quantity="other">%s секунди</item>
     </plurals>
+    <string name="subtitles_absent">У цього відео немає субтитрів</string>
+    <string name="subtitle_translated">%s, автопереклад</string>
+    <string name="failed_offline">Немає інтернету. Спробуй, коли він повернеться</string>
+    <string name="failed_try_again">Не вийшло. Спробуй ще раз</string>
+    <string name="link_unknown">Не знаю, як відкрити це посилання</string>
+    <string name="header_live">Наживо</string>
 </resources>

@@ -326,8 +326,6 @@ public class VideoStateController extends BasePlayerController {
             return;
         }
 
-        fitVideoIntoDialog();
-
         float lastSpeed = getPlayerData().getSpeed(getVideo().channelId);
         if (Helpers.floatEquals(lastSpeed, 1.0f)) {
             lastSpeed = getPlayerData().getLastSpeed();
@@ -346,8 +344,6 @@ public class VideoStateController extends BasePlayerController {
     }
 
     private void onSpeedLongClicked(boolean enabled) {
-        fitVideoIntoDialog();
-
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         // suppose live stream if buffering near the end

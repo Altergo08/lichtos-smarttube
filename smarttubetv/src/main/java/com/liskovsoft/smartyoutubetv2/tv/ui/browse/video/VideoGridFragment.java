@@ -40,6 +40,8 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
     private UriBackgroundManager mBackgroundManager;
     private VideoGroupPresenter mMainPresenter;
     private VideoCardPresenter mCardPresenter;
+    /** На экране прошлая лента, следующая группа встанет на её место. */
+    private boolean mIsOutdated;
     private int mSelectedItemIndex = -1;
     private Video mSelectedItem;
     private float mVideoGridScale;
@@ -182,15 +184,55 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         } else if (action == VideoGroup.ACTION_SYNC) {
             mGridAdapter.sync(group);
             return;
+        } else if (action == VideoGroup.ACTION_OUTDATE) {
+            mIsOutdated = !mGridAdapter.isEmpty();
+            if (mIsOutdated && !isContentFocused()) { // обновлённая лента открывается с начала
+                setSelectedPosition(0);
+            }
+            return;
+        } else if (action == VideoGroup.ACTION_DROP_OUTDATED) {
+            mIsOutdated = false;
+            return;
+        } else if (action == VideoGroup.ACTION_REDRAW) {
+            mGridAdapter.redraw(group);
+            return;
         }
 
         if (group.isEmpty()) {
             return;
         }
 
-        mGridAdapter.add(group);
+        if (mIsOutdated) {
+            replaceOutdated(group);
+        } else {
+            mGridAdapter.add(group);
+        }
 
         restorePosition();
+    }
+
+    /** Меняет прошлую ленту на свежую так, чтобы карточка под пультом не сдвинулась и не сменилась. */
+    private void replaceOutdated(VideoGroup group) {
+        mIsOutdated = false;
+
+        int selected = Math.min(getSelectedPosition(), mGridAdapter.size() - 1);
+
+        if (isContentFocused()) {
+            group.putFirst(new ArrayList<>(mGridAdapter.getAll().subList(0, Math.max(selected, 0) + 1)));
+            mGridAdapter.refresh(group);
+            return;
+        }
+
+        Video last = selected > 0 ? (Video) mGridAdapter.get(selected) : null;
+        mGridAdapter.refresh(group);
+
+        if (last != null) {
+            setSelectedPosition(Math.max(mGridAdapter.indexOfAlt(last), 0));
+        }
+    }
+
+    private boolean isContentFocused() {
+        return getBrowseGrid() != null && getBrowseGrid().hasFocus();
     }
 
     private void restorePosition() {
@@ -229,6 +271,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
             // Fix: Invalid item position -1(-1). Item count:84 androidx.leanback.widget.VerticalGridView
             freeze(true);
 
+            mIsOutdated = false;
             mGridAdapter.clear();
         }
     }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlayerButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/button"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/player_bar_height"
+    android:clipChildren="false"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
+
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="@dimen/player_icon"
+        android:layout_height="@dimen/player_icon"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="1"
+        android:textSize="@dimen/player_text"
+        android:visibility="gone" />
+</com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlayerButton>

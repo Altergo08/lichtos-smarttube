@@ -21,6 +21,7 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.text.method.ScrollingMovementMethod;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -180,6 +181,7 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
             messageView.setFocusable(true);
             messageView.setVisibility(View.VISIBLE);
             messageView.setText(message);
+            messageView.setMovementMethod(new ScrollingMovementMethod()); // длинный текст листается пультом
 
             LinkifyCompat.addLinks(messageView, LinkifyCompat.WEB_URLS | LinkifyCompat.TIME_CODES, new LinkifyClickHandler() {
                 private final Context context = messageView.getContext();
@@ -273,7 +275,7 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
             }
 
             getFragmentManager().popBackStack();
-            notifyDataSetChanged();
+            notifyItemRangeChanged(0, getItemCount(), index); // с меткой строки остаются на местах
         }
     }
 
@@ -340,7 +342,7 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
                 }
             }
 
-            notifyDataSetChanged();
+            notifyItemRangeChanged(0, getItemCount(), index); // с меткой строки остаются на местах
         }
     }
 

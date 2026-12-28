@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -21,6 +22,7 @@ import androidx.leanback.widget.PageRow;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.PresenterSelector;
 import androidx.leanback.widget.TitleHelper;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
@@ -36,8 +38,10 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.MultipleRowsFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.RefreshRing;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -59,6 +63,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Меню сразу свёрнуто: пока оно сворачивается на глазах, ряды с роликами не раскладываются.
+        // До super.onCreate, иначе «Назад» не будет знать, что меню можно открыть
+        setHeadersState(HEADERS_HIDDEN);
         super.onCreate(null);
 
         if (getContext() == null) {
@@ -185,7 +192,6 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             return;
         }
 
-        setHeadersState(HEADERS_ENABLED);
         setHeadersTransitionOnBackEnabled(true);
 
         int brandColorRes = Helpers.getThemeAttr(getContext(), R.attr.shelfBackground);
@@ -210,7 +216,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 Presenter presenter = mPresenterMap.get(o.hashCode());
 
                 if (presenter == null) {
-                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o));
+                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o), () -> isLastOwnSection(o));
                     mPresenterMap.put(o.hashCode(), presenter);
                 }
 
@@ -233,6 +239,22 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 return null;
             }
         });
+    }
+
+    /** Последний ли это из своих разделов, которые стоят подряд в начале меню. */
+    private boolean isLastOwnSection(Object row) {
+        int last = -1;
+
+        while (last + 1 < mSectionRowAdapter.size()
+                && isOwnSection(((PageRow) mSectionRowAdapter.get(last + 1)).getHeaderItem().getId())) {
+            last++;
+        }
+
+        return last > 0 && last + 1 < mSectionRowAdapter.size() && mSectionRowAdapter.get(last) == row;
+    }
+
+    private static boolean isOwnSection(long id) {
+        return id == MediaGroup.TYPE_HOME || id == MediaGroup.TYPE_SUBSCRIPTIONS || id == MediaGroup.TYPE_HISTORY;
     }
 
     private int getSelectedHeaderId() {
@@ -263,12 +285,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         Fragment mainFragment = getMainFragment();
 
         if (mainFragment != null && fragment != null && mainFragment != fragment) {
+            //mFocusOnContent = !isShowingHeaders(); // Fix focus lost when error fragment shown and sidebar is hidden
+            mFocusOnContent = hasFocus(); // Maintain focus. Спрашивать до подмены: у новой страницы выделения ещё нет
+
             Helpers.setField(this, "mMainFragment", fragment);
 
             FragmentTransaction ft = getChildFragmentManager().beginTransaction();
             ft.replace(R.id.scale_frame, fragment);
-            //mFocusOnContent = !isShowingHeaders(); // Fix focus lost when error fragment shown and sidebar is hidden
-            mFocusOnContent = hasFocus(); // Maintain focus
             ft.runOnCommit(this::focusOnContentIfNeeded);
             ft.commitAllowingStateLoss(); // FIX: "Can not perform this action after onSaveInstanceState"
         }
@@ -495,6 +518,24 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         // Essential. Need to run on the main thread.
         new Handler(Looper.getMainLooper()).post(callback);
+    }
+
+    /** Колечко обновления: у названия первого ряда, а в сетке без названий — возле поиска. */
+    @Override
+    public void showRefreshing(boolean show) {
+        Fragment fragment = mSectionFragmentFactory != null ? mSectionFragmentFactory.getCurrentFragment() : null;
+        boolean hasRows = fragment instanceof MultipleRowsFragment;
+
+        if (hasRows) {
+            ((MultipleRowsFragment) fragment).showRefreshing(show);
+        }
+
+        ImageView ring = getTitleView() != null ? getTitleView().findViewById(R.id.title_refresh) : null;
+        if (ring != null) {
+            boolean visible = show && !hasRows;
+            ring.setImageDrawable(visible ? new RefreshRing(ring.getContext()) : null);
+            ring.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
     }
 
     @Override

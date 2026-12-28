@@ -16,7 +16,9 @@ import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.youtubeapi.app.AppService;
 import com.liskovsoft.youtubeapi.app.PoTokenGate;
 import com.liskovsoft.youtubeapi.app.ReloadPlaybackGate;
+import com.liskovsoft.youtubeapi.browse.v2.BrowseService2Wrapper;
 import com.liskovsoft.youtubeapi.channelgroups.ChannelGroupServiceImpl;
+import com.liskovsoft.googlecommon.common.js.JsPage;
 import com.liskovsoft.googlecommon.common.locale.LocaleManager;
 import com.liskovsoft.youtubeapi.service.internal.FormatInfoWrapper;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
@@ -26,7 +28,9 @@ import io.reactivex.disposables.Disposable;
 public class YouTubeServiceManager implements ServiceManager {
     private static final String TAG = YouTubeServiceManager.class.getSimpleName();
     private static YouTubeServiceManager sInstance;
+    private static final long PREPARE_DELAY_MS = 700; // после анимации экрана: страница открывается в главном потоке
     private Disposable mRefreshCoreDataAction;
+    private Disposable mPrepareAction;
 
     private YouTubeServiceManager() {
         Log.d(TAG, "Starting...");
@@ -101,11 +105,26 @@ public class YouTubeServiceManager implements ServiceManager {
             return;
         }
 
+        RxHelper.runAsync(() -> BrowseService2Wrapper.INSTANCE.warmUp());
+
         mRefreshCoreDataAction =
                 RxHelper.execute(RxHelper.fromRunnable(() -> {
                     getAppService().warmUpCacheIfNeeded(FormatInfoWrapper.getActualClient());
                     PoTokenGate.getPoToken(FormatInfoWrapper.getActualClient());
                 }));
+    }
+
+    /**
+     * Пока человек выбирает ролик, страница с плеером YouTube открыта и ждёт. Во время просмотра она закрывается и отдаёт память.
+     */
+    @Override
+    public void keepPlayerReady(boolean isReady) {
+        JsPage.INSTANCE.keep(isReady);
+        RxHelper.disposeActions(mPrepareAction);
+
+        if (isReady && !RxHelper.isAnyActionRunning(mRefreshCoreDataAction)) {
+            mPrepareAction = RxHelper.runAsync(() -> getAppService().preparePlayer(FormatInfoWrapper.getActualClient()), PREPARE_DELAY_MS);
+        }
     }
 
     @Override

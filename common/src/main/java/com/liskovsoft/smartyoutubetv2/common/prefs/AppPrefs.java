@@ -149,6 +149,16 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
         putBoolean(WEB_PROXY_ENABLED, enabled);
     }
 
+    /** Чьи сейчас ленты и настройки. */
+    public String getProfileId() {
+        String profileName = getProfileName();
+        return TextUtils.isEmpty(profileName) ? ANONYMOUS_PROFILE_NAME : profileName;
+    }
+
+    public static String getProfileId(Account account) {
+        return account != null && account.getName() != null ? account.getName().replace(" ", "_") : ANONYMOUS_PROFILE_NAME;
+    }
+
     private String getProfileName() {
         return getString(LAST_PROFILE_NAME, null);
     }
@@ -158,9 +168,7 @@ public class AppPrefs extends SharedPreferencesBase implements AccountChangeList
     }
 
     private void selectProfile(Account account) {
-        String profileName = account != null && account.getName() != null ? account.getName().replace(" ", "_") : ANONYMOUS_PROFILE_NAME;
-
-        setProfileName(profileName);
+        setProfileName(getProfileId(account));
     }
 
     private void onProfileChanged() {

@@ -209,6 +209,10 @@ public class AppService {
         mAppServiceCore.warmUpCacheIfNeeded(client);
     }
 
+    public void preparePlayer(@Nullable AppClient client) {
+        mAppServiceCore.preparePlayer(client);
+    }
+
     /**
      * Visitor data is bound to specific js files versions.<br/>
      * After reset user will get the latest js file versions.

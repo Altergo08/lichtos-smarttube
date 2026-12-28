@@ -58,14 +58,14 @@
         <item name="android:windowDisablePreview">true</item>
     </style>
     <style name="App.Theme.Leanback.Browse" parent="Theme.Leanback.Browse">
-        <item name="android:windowBackground">@color/shelf_background_dark</item>
+        <item name="android:windowBackground">@drawable/glow_background</item>
         <item name="brandColor">@color/fastlane_background_dark</item>
         <item name="brandAccentColor">@color/fastlane_background</item>
         <item name="shelfBackground">@color/shelf_background_dark</item>
         <item name="cardDefaultBackground">@color/card_default_background_dark</item>
         <item name="cardSelectedBackground">@color/card_selected_background_white</item>
         <item name="cardProgressStyle">?android:attr/progressBarStyleHorizontal</item>
-        <item name="appLogo">@mipmap/app_logo</item>
+        <item name="appLogo">@null</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/fastlane_background</item>
         <item name="itemsVerticalGridStyle">@style/GridViewStyle</item>
         <item name="rowHorizontalGridStyle">@style/RowViewStyle</item>
@@ -81,7 +81,7 @@
         <item name="android:windowContentOverlay">@null</item>
     </style>
     <style name="App.Theme.Leanback.GuidedStep" parent="Theme.Leanback.GuidedStep">
-        <item name="android:windowBackground">@color/shelf_background_dark</item>
+        <item name="android:windowBackground">@drawable/glow_background</item>
         <item name="shelfBackground">@color/shelf_background_dark</item>
         <!-- Disable activity transition animations -->
         <item name="android:windowAnimationStyle">@null</item>
@@ -117,9 +117,9 @@
 
     <!--  Color scheme: Dark Grey  -->
     <style name="App.Theme.DarkGrey.Player" parent="App.Theme.Leanback.Player">
-        <item name="playbackProgressPrimaryColor">@color/red</item>
-        <item name="playbackProgressSecondaryColor">@color/light_red</item>
-        <item name="playbackControlsIconHighlightColor">@color/red</item>
+        <item name="playbackProgressPrimaryColor">@color/accent_from</item>
+        <item name="playbackProgressSecondaryColor">@color/player_rest</item>
+        <item name="playbackControlsIconHighlightColor">@color/accent_from</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.Dark</item>
         <item name="shelfBackground">@color/scheme_grey_shelf_background_dark</item>
         <item name="cardDefaultBackground">@color/scheme_grey_card_background_dark</item>

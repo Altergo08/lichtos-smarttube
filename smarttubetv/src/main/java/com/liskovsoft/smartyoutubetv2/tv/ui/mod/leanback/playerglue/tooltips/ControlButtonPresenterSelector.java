@@ -25,7 +25,7 @@ import androidx.leanback.widget.Action;
 import androidx.leanback.widget.PlaybackControlsRow;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.PresenterSelector;
-import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.PaddingAction;
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlayerButton;
 
 /**
  * Displays primary and secondary controls for a {@link PlaybackControlsRow}.
@@ -36,7 +36,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
     private final ControlButtonPresenter mPrimaryPresenter =
             new ControlButtonPresenter(R.layout.lb_control_button_primary);
     private final ControlButtonPresenter mSecondaryPresenter =
-            new ControlButtonPresenter(R.layout.lb_control_button_secondary);
+            new ControlButtonPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.player_button);
     private final Presenter[] mPresenters = new Presenter[]{mPrimaryPresenter};
 
     public ControlButtonPresenterSelector(boolean tooltipsEnabled) {
@@ -105,19 +105,10 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             Action action = (Action) item;
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
 
-            vh.mIcon.setImageDrawable(action.getIcon());
-            if (action instanceof PaddingAction) {
-                int padding = ((PaddingAction) action).getPadding();
-                if (padding > 0) {
-                    vh.mIcon.setPadding(padding, padding, padding, padding);
-                }
-            }
-            if (vh.mLabel != null) {
-                if (action.getIcon() == null) {
-                    vh.mLabel.setText(action.getLabel1());
-                } else {
-                    vh.mLabel.setText(null);
-                }
+            if (vh.view instanceof PlayerButton) {
+                ((PlayerButton) vh.view).bind(action);
+            } else {
+                vh.mIcon.setImageDrawable(action.getIcon());
             }
             CharSequence contentDescription = TextUtils.isEmpty(action.getLabel2())
                     ? action.getLabel1() : action.getLabel2();
@@ -127,7 +118,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                         AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
 
                 // MOD: enable control tooltips
-                if (tooltipsEnabled) {
+                if (tooltipsEnabled && !PlayerButton.isPlain(action)) {
                     TooltipCompatHandler.setTooltipText(vh.mFocusableView, action.getLabel1());
                 }
             }

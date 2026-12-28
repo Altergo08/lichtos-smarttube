@@ -19,7 +19,6 @@ import com.stfalcon.chatkit.messages.MessagesListAdapter;
 
 public class ChatPreferenceDialogFragment extends LeanbackPreferenceDialogFragment {
     private static final String SENDER_ID = ChatPreferenceDialogFragment.class.getSimpleName();
-    private boolean mIsTransparent;
     private ChatReceiver mChatReceiver;
     private CharSequence mDialogTitle;
 
@@ -70,14 +69,8 @@ public class ChatPreferenceDialogFragment extends LeanbackPreferenceDialogFragme
             mChatReceiver.setCallback(chatItem -> adapter.addToStart(ChatItemMessage.from(chatItem), true));
         }
 
-        if (mIsTransparent) {
-            ViewUtil.enableTransparentDialog(getActivity(), view);
-        }
 
         return view;
     }
 
-    public void enableTransparent(boolean enable) {
-        mIsTransparent = enable;
-    }
 }

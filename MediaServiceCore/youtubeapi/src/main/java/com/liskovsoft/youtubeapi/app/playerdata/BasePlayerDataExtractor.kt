@@ -37,6 +37,14 @@ internal abstract class BasePlayerDataExtractor(override val playerUrl: String):
         }
     }
 
+    override fun prepare() {
+        challengeProvider.bulkSolve(
+            listOf(
+                JsChallengeRequest(JsChallengeType.N, ChallengeInput(fixedPlayerUrl, listOf())),
+                JsChallengeRequest(JsChallengeType.SIG, ChallengeInput(fixedPlayerUrl, listOf())),
+            )).toList()
+    }
+
     override fun extractNSig(nParam: String): String? {
         return bulkSigExtract(listOf(nParam), null).first?.firstOrNull()
     }
@@ -163,12 +171,7 @@ internal abstract class BasePlayerDataExtractor(override val playerUrl: String):
 
     private fun checkSigData() {
         if (nFuncCode && sFuncCode) {
-            // Warm-up
-            challengeProvider.bulkSolve(
-                listOf(
-                    JsChallengeRequest(JsChallengeType.N, ChallengeInput(fixedPlayerUrl, listOf())),
-                    JsChallengeRequest(JsChallengeType.SIG, ChallengeInput(fixedPlayerUrl, listOf())),
-                )).toList()
+            prepare()
             return
         }
 

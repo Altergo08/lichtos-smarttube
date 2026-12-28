@@ -18,42 +18,30 @@
 <!-- Library: androidx:leanback:leanback-preference:1.0.0 -->
 <!-- MOD: make dialog title multiline -->
 <!-- MOD: only has effect on root dialog -->
-
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main_frame"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/lb_preference_decor_list_background"
     android:orientation="vertical"
-    android:transitionGroup="false"
-    >
+    android:transitionGroup="false">
 
     <FrameLayout
         android:id="@+id/decor_title_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/defaultBrandColor"
-        android:elevation="@dimen/lb_preference_decor_title_container_elevation"
-        android:transitionGroup="false"
-        >
-        <!-- Change TextView to TitleMarqueeTextViewCompat if you need scrolled header in dialogs -->
-        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.TitleMarqueeTextViewCompat
+        android:layout_height="wrap_content">
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.panel.PanelTitle
             android:id="@+id/decor_title"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/lb_preference_decor_title_text_height"
-            android:layout_marginTop="@dimen/lb_preference_decor_title_margin_top"
-            android:layout_marginStart="@dimen/lb_preference_decor_title_margin_start"
-            android:layout_marginEnd="@dimen/lb_preference_decor_title_margin_end"
-            android:fontFamily="sans-serif"
-            android:textStyle="bold"
-            android:gravity="center_vertical"
-            android:textSize="@dimen/lb_preference_decor_title_text_size"
-            android:textColor="?android:attr/textColorPrimary"
-
-            android:singleLine="false"
-            android:maxLines="2"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/panel_title_side"
+            android:layout_marginTop="@dimen/panel_title_top"
+            android:layout_marginEnd="@dimen/panel_title_side"
+            android:layout_marginBottom="@dimen/panel_title_bottom"
             android:ellipsize="end"
-            />
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="2"
+            android:textColor="@color/white"
+            android:textSize="@dimen/panel_title" />
     </FrameLayout>
-
 </LinearLayout>

@@ -4,9 +4,6 @@ import android.app.Fragment;
 import android.app.FragmentTransaction;
 import android.content.Context;
 import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.leanback.preference.LeanbackPreferenceFragment;
@@ -32,7 +29,6 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.other.RadioListPreferenceDia
 import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.other.StringListPreference;
 import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.other.StringListPreferenceDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.preference.LeanbackListPreferenceDialogFragment;
-import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 import java.util.List;
 
@@ -118,7 +114,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         AppPreferenceFragment fragment = new AppPreferenceFragment();
         fragment.setCategories(categories);
         fragment.setTitle(title);
-        fragment.enableTransparent(mIsTransparent);
         return fragment;
     }
 
@@ -156,7 +151,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         if (pref instanceof StringListPreference) {
             StringListPreference listPreference = (StringListPreference) pref;
             StringListPreferenceDialogFragment f = StringListPreferenceDialogFragment.newInstanceStringList(listPreference.getKey());
-            f.enableTransparent(mIsTransparent);
             f.setTargetFragment(caller, 0);
             f.setPreference(pref);
             startPreferenceFragment(f);
@@ -165,7 +159,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         } else if (pref instanceof ListPreference) {
             ListPreference listPreference = (ListPreference) pref;
             RadioListPreferenceDialogFragment f = RadioListPreferenceDialogFragment.newInstanceSingle(listPreference.getKey());
-            f.enableTransparent(mIsTransparent);
             f.setTargetFragment(caller, 0);
             f.setPreference(pref);
             startPreferenceFragment(f);
@@ -174,7 +167,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         } else if (pref instanceof ChatPreference) {
             ChatPreference chatPreference = (ChatPreference) pref;
             ChatPreferenceDialogFragment f = ChatPreferenceDialogFragment.newInstance(chatPreference.getChatReceiver(), chatPreference.getKey());
-            f.enableTransparent(mIsTransparent);
             f.setTargetFragment(caller, 0);
             f.setPreference(pref);
             startPreferenceFragment(f);
@@ -184,7 +176,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             ((MotherActivity) getActivity()).enableThrottleKeyDown(true);
             CommentsPreference commentsPreference = (CommentsPreference) pref;
             CommentsPreferenceDialogFragment f = CommentsPreferenceDialogFragment.newInstance(commentsPreference.getCommentsReceiver(), commentsPreference.getKey());
-            f.enableTransparent(mIsTransparent);
             f.setTargetFragment(caller, 0);
             f.setPreference(pref);
             startPreferenceFragment(f);
@@ -300,7 +291,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         private Context mExtractedContext;
         private AppPreferenceManager mManager;
         private CharSequence mTitle;
-        private boolean mIsTransparent;
 
         @Override
         public void onCreatePreferences(Bundle bundle, String s) {
@@ -312,20 +302,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             initPrefs();
 
             Log.d(TAG, "onCreatePreferences");
-        }
-
-        @Override
-        public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-            View view = super.onCreateView(inflater, container, savedInstanceState);
-
-            if (mIsTransparent && view != null) {
-                // Enable transparent shadow outline on parent (R.id.settings_preference_fragment_container)
-                ViewUtil.enableTransparentDialog(getActivity(), getParentFragment().getView());
-                // Enable transparency on child fragment itself (isn't attached to parent yet)
-                ViewUtil.enableTransparentDialog(getActivity(), view);
-            }
-
-            return view;
         }
 
         private void initPrefs() {
@@ -365,10 +341,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             super.setTitle(title);
 
             mTitle = title;
-        }
-
-        public void enableTransparent(boolean enable) {
-            mIsTransparent = enable;
         }
     }
 }

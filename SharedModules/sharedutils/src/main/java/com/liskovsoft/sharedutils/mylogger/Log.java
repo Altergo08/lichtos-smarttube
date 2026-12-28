@@ -6,9 +6,19 @@ public class Log {
     public static final String LOG_TYPE_FILE = "log_type_file";
     public static final String LOG_TYPE_SYSTEM = "log_type_system";
 
+    /**
+     * Отладочные строки собирать дорого: поток видео печатает каждое сообщение сервера целиком. Включить на приставке:
+     * setprop log.tag.SmartTube DEBUG и перезапустить программу.
+     */
+    private static final boolean IS_DEBUG = android.util.Log.isLoggable("SmartTube", android.util.Log.DEBUG);
+
     private static MyLogger sLogger = new SystemLogger();
 
     public static void d(String tag, Object msg, Object... formatArgs) {
+        if (!IS_DEBUG && sLogger instanceof SystemLogger) {
+            return;
+        }
+
         sLogger.d(tag, formatMsg(msg, formatArgs));
     }
 

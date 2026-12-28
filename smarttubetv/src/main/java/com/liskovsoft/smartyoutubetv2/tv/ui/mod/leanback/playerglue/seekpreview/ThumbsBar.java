@@ -17,13 +17,17 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.seekpreview
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Outline;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import androidx.annotation.RestrictTo;
+import androidx.core.content.ContextCompat;
 import androidx.leanback.R;
 
 import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP;
@@ -269,12 +273,33 @@ public class ThumbsBar extends LinearLayout {
         }
     }
 
+    /** Одинокий кадр держится над ручкой. Несколько кадров стоят лентой и сами показывают, где середина. */
+    public void follow(float handleX, int edgeStart, int edgeEnd) {
+        if (getChildCount() == 1) {
+            float half = mHeroThumbWidthInPixel / 2f;
+            float center = Math.max(edgeStart + half, Math.min(handleX, getWidth() - edgeEnd - half));
+            getChildAt(0).setTranslationX(center - getWidth() / 2f);
+        }
+    }
+
     /**
      * Create a thumb view, it's by default a ImageView.
      */
     protected View createThumbView(ViewGroup parent) {
         ImageView imageView = new ImageView(parent.getContext());
         imageView.setAdjustViewBounds(true); // MOD: fit width
+        if (Build.VERSION.SDK_INT >= 23) {
+            imageView.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                            getResources().getDimension(com.liskovsoft.smartyoutubetv2.tv.R.dimen.card_picture_corner));
+                }
+            });
+            imageView.setClipToOutline(true);
+            imageView.setForeground(ContextCompat.getDrawable(parent.getContext(),
+                    com.liskovsoft.smartyoutubetv2.tv.R.drawable.seek_frame));
+        }
         if (mRotation > 0) {
             imageView.setRotation((float) mRotation);
         }

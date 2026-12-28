@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.keyhandler.DoubleBackManager2;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsActivity;
+import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 /**
  * This parent class contains common methods that run in every activity such as search.
@@ -76,6 +77,24 @@ public abstract class LeanbackActivity extends MotherActivity {
         mModeSyncManager.restore(this);
 
         getViewManager().addTop(this);
+
+        if (isVideoChosenHere()) {
+            YouTubeServiceManager.instance().keepPlayerReady(true);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+
+        YouTubeServiceManager.instance().keepPlayerReady(false);
+    }
+
+    /**
+     * Скорее всего, следующим нажатием здесь откроют ролик.
+     */
+    protected boolean isVideoChosenHere() {
+        return true;
     }
 
     @Override

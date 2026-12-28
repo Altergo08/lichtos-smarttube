@@ -1,7 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Handler;
 import android.os.Looper;
@@ -9,6 +11,8 @@ import android.util.AttributeSet;
 import android.widget.ImageView.ScaleType;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.leanback.widget.Halo;
 import androidx.leanback.widget.ImageCardView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -16,6 +20,8 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class ComplexImageCardView extends ImageCardView {
+    private static final long HALO_DELAY_MS = 170;
+    private static final long HALO_MS = 220;
     private ComplexImageView mComplexImageView;
     private Handler mHandler;
     private boolean mIsCardTextAutoScrollEnabled;
@@ -26,6 +32,11 @@ public class ComplexImageCardView extends ImageCardView {
     private float mCorner;
     private int mRingColor;
     private int mGapColor;
+    private final Halo mHalo = new Halo();
+    private float mHaloSpread;
+    private int mHaloColor;
+    private float mHaloLevel;
+    private ValueAnimator mLighting;
 
     public ComplexImageCardView(Context context) {
         super(context);
@@ -52,13 +63,20 @@ public class ComplexImageCardView extends ImageCardView {
         mRingWidth = getResources().getDimension(R.dimen.card_ring_width);
         mRingGap = getResources().getDimension(R.dimen.card_ring_gap);
         mCorner = getResources().getDimension(R.dimen.card_picture_corner);
-        mRingColor = ContextCompat.getColor(getContext(), R.color.card_selected_background_white);
+        mRingColor = ContextCompat.getColor(getContext(), R.color.card_ring);
+        mHaloSpread = getResources().getDimension(R.dimen.card_halo);
+        mHaloColor = ContextCompat.getColor(getContext(), R.color.card_halo);
         mGapColor = ContextCompat.getColor(getContext(), R.color.youtube_background);
     }
 
     /** Рамка ложится на край картинки, а не вокруг: за границами карточки её срезала бы анимация. */
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (mHaloLevel > 0) {
+            mHalo.draw(canvas, mComplexImageView.getLeft(), mComplexImageView.getTop(), mComplexImageView.getRight(),
+                    mComplexImageView.getBottom(), Math.min(mCorner, mComplexImageView.getHeight() / 2f), mHaloSpread,
+                    ColorUtils.setAlphaComponent(mHaloColor, Math.round(Color.alpha(mHaloColor) * mHaloLevel)));
+        }
         super.dispatchDraw(canvas);
         if (isSelected()) {
             drawFrame(canvas, mRingWidth, mRingGap, mGapColor);
@@ -73,6 +91,32 @@ public class ComplexImageCardView extends ImageCardView {
         mRing.setColor(color);
         canvas.drawRoundRect(mComplexImageView.getLeft() + half, mComplexImageView.getTop() + half,
                 mComplexImageView.getRight() - half, mComplexImageView.getBottom() - half, corner, corner, mRing);
+    }
+
+    /** Свет загорается, когда карточка уже выросла: пока она растёт, всё за её краями срезано. */
+    private void light(boolean on) {
+        if (mLighting != null) {
+            mLighting.cancel();
+            mLighting = null;
+        }
+        if (!on) {
+            mHaloLevel = 0;
+            return;
+        }
+        mLighting = ValueAnimator.ofFloat(mHaloLevel, 1);
+        mLighting.setStartDelay(HALO_DELAY_MS);
+        mLighting.setDuration(HALO_MS);
+        mLighting.addUpdateListener(animation -> {
+            mHaloLevel = (float) animation.getAnimatedValue();
+            invalidate();
+        });
+        mLighting.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        light(false);
     }
 
     private void enableTitleAnimation(boolean enable) {
@@ -113,6 +157,11 @@ public class ComplexImageCardView extends ImageCardView {
         }
     }
 
+    /** Отметка «Новое» в углу картинки. */
+    public void setNew(boolean isNew) {
+        mComplexImageView.setNew(isNew);
+    }
+
     public void setBadgeColor(int color) {
         mComplexImageView.setBadgeColor(color);
     }
@@ -126,6 +175,9 @@ public class ComplexImageCardView extends ImageCardView {
 
     @Override
     public void setSelected(boolean selected) {
+        if (selected != isSelected()) {
+            light(selected);
+        }
         super.setSelected(selected);
         invalidate();
 

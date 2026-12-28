@@ -136,9 +136,9 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             return;
         }
 
-        super.updateComponentsVisibility(flags);
+        init(); // до показа, иначе настройка кнопок тут же прячет поиск
 
-        init();
+        super.updateComponentsVisibility(flags);
 
         mFlags = flags;
 
@@ -195,6 +195,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mSearchOrbView = findViewById(R.id.title_orb);
 
         mAccountView = findViewById(R.id.account_orb);
+        mAccountView.setShade(ContextCompat.getColor(getContext(), R.color.account_from),
+                ContextCompat.getColor(getContext(), R.color.account_to));
         mAccountView.setOnOrbClickedListener(v -> AccountSelectionPresenter.instance(getContext()).nextAccountOrDialog());
         mAccountView.setOnOrbLongClickedListener(v -> {
             AccountSettingsPresenter.instance(getContext()).show();

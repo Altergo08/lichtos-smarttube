@@ -18,7 +18,10 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.FreshUploads;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
@@ -26,6 +29,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView;
+import com.liskovsoft.smartyoutubetv2.tv.util.Thumbnail;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 import java.util.regex.Pattern;
@@ -131,6 +135,12 @@ public class VideoCardPresenter extends LongClickPresenter {
         return result;
     }
 
+    /** Ряды «Главной» бывают любого типа, например музыка или спорт, поэтому решает раздел. */
+    private static boolean isOnHome(Video video) {
+        BrowseSection section = video.getGroup() != null ? video.getGroup().getSection() : null;
+        return section != null && section.getId() == MediaGroup.TYPE_HOME;
+    }
+
     @Override
     public void onBindViewHolder(Presenter.ViewHolder viewHolder, Object item) {
         super.onBindViewHolder(viewHolder, item);
@@ -153,6 +163,9 @@ public class VideoCardPresenter extends LongClickPresenter {
         cardView.setBadgeColor(video.hasNewContent || video.isLive || video.isUpcoming ?
                 ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.badge_background));
 
+        // В самих подписках новое и так стоит сверху
+        cardView.setNew(isOnHome(video) && FreshUploads.isNew(video));
+
         if (mCardPreviewType != MainUIData.CARD_PREVIEW_DISABLED) {
             cardView.setPreview(video);
             cardView.setMute(mCardPreviewType == MainUIData.CARD_PREVIEW_MUTED);
@@ -167,7 +180,7 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         Glide.with(context)
                 //.asBitmap() // disable animation (webp, gif)
-                .load(ClickbaitRemover.updateThumbnail(video, mThumbQuality))
+                .load(Thumbnail.from(ClickbaitRemover.updateThumbnail(video, mThumbQuality)))
                 //.placeholder(mDefaultCardImage)
                 .apply(ViewUtil.glideOptions())
                 // improve image compression on low end devices
@@ -181,7 +194,7 @@ public class VideoCardPresenter extends LongClickPresenter {
                 .error(
                     // Updated thumbnail url not found
                     Glide.with(context)
-                        .load(video.cardImageUrl) // always working
+                        .load(Thumbnail.from(video.cardImageUrl)) // always working
                         //.placeholder(mDefaultCardImage)
                         .apply(ViewUtil.glideOptions())
                         .listener(mErrorListener)

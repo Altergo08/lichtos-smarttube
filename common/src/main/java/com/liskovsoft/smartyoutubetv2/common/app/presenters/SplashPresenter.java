@@ -46,7 +46,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     private boolean mRunPerInstance;
     private final List<IntentProcessor> mIntentChain = new ArrayList<>();
     private String mBridgePackageName;
-    private final Runnable mRunAppInitTasks = this::runAppInitTasks;
+    private final Runnable mRunAppInitTasks = () -> RxHelper.runAsync(this::runAppInitTasks); // в главном потоке это рывок посреди прокрутки
     private final Runnable mCheckForUpdatesTask = this::checkForUpdates;
     private final Runnable mWarmUpCacheTask = () -> YouTubeServiceManager.instance().warmUpCacheIfNeeded();
 
@@ -315,9 +315,8 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             ViewManager viewManager = getViewManager();
             viewManager.startDefaultView();
 
-            // For debug purpose when using ATV bridge.
             if (IntentExtractor.hasData(intent) && !IntentExtractor.isATVChannelUrl(intent) && !IntentExtractor.isRootUrl(intent)) {
-                MessageHelpers.showLongMessage(getContext(), String.format("Can't process intent: %s", Helpers.toString(intent)));
+                MessageHelpers.showMessage(getContext(), R.string.link_unknown);
             }
 
             return true;

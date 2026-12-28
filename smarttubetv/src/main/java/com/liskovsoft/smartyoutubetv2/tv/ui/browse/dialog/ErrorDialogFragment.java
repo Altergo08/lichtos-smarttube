@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -72,6 +73,10 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
         if (mTextView != null && mImageView != null) {
             mTextView.setGravity(Gravity.CENTER_HORIZONTAL);
             mTextView.setMaxLines(mImageView.getVisibility() == View.GONE ? EXPANDED_MAX_LINES : NORMAL_MAX_LINES);
+        }
+
+        if (getView() instanceof ViewGroup) { // выделение достаётся кнопке, а не всей странице
+            ((ViewGroup) getView()).setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         }
 
         if (mDialogData.getActionText() != null) {

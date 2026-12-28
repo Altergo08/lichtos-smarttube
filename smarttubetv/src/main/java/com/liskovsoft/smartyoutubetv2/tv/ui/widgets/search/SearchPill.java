@@ -37,6 +37,7 @@ public class SearchPill extends SearchOrbView {
         mPillIcon = findViewById(R.id.icon);
         mPillText = findViewById(R.id.search_pill_text);
         mShape.setCornerRadius(getResources().getDimension(R.dimen.search_pill_height) / 2);
+        mShape.setStroke(getResources().getDimensionPixelSize(R.dimen.lb_panel_edge), ContextCompat.getColor(context, R.color.lb_panel_edge));
         findViewById(R.id.search_orb).setBackground(mShape);
         setLevel(0);
     }

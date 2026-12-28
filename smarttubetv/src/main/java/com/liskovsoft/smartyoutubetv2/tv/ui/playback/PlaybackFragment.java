@@ -30,6 +30,7 @@ import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.Row;
 import androidx.leanback.widget.RowPresenter;
 import androidx.leanback.widget.RowPresenter.ViewHolder;
+import androidx.leanback.widget.VerticalGridView;
 
 import com.github.vkay94.dtpv.DoubleTapPlayerAdapter;
 import com.github.vkay94.dtpv.DoubleTapPlayerView;
@@ -117,6 +118,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private UriBackgroundManager mBackgroundManager;
     private RowsSupportFragment mRowsSupportFragment;
     private boolean mIsUIAnimationsEnabled = false;
+    private boolean mIsSeekLook;
     private boolean mIsEngineBlocked;
     private MediaSessionCompat mMediaSession;
     private MediaSessionConnector mMediaSessionConnector;
@@ -188,7 +190,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
      */
     private void updatePlayerBackground() {
         if (isOverlayShown()) {
-            setBackgroundResource(isSuggestionsShown() ? R.drawable.player_background_suggestions : R.drawable.player_background_controls);
+            setBackgroundResource(isSuggestionsShown() ? R.drawable.player_background_suggestions
+                    : mIsSeekLook ? R.drawable.player_background_seek : R.drawable.player_background_controls);
         }
     }
 
@@ -827,6 +830,28 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             showOverlay(false);
         }
 
+        /** Перемотку смотрят по картинке, поэтому она почти не темнеет. */
+        @Override
+        public void onSeekLookChanged(boolean isSeekLook) {
+            mIsSeekLook = isSeekLook;
+            updatePlayerBackground();
+            showSuggestionsEdge(!isSeekLook);
+        }
+
+        /** Краешек рекомендаций внизу. При перемотке он только отвлекает. */
+        private void showSuggestionsEdge(boolean show) {
+            VerticalGridView list = mRowsSupportFragment != null ? mRowsSupportFragment.getVerticalGridView() : null;
+            if (list == null) {
+                return;
+            }
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View row = list.getChildAt(i);
+                if (list.getChildAdapterPosition(row) > 0) {
+                    row.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
+                }
+            }
+        }
+
         @Override
         public boolean onKeyDown(int keyCode) {
             return mPlaybackPresenter.onKeyDown(keyCode);
@@ -863,7 +888,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private CharSequence createSubtitle(Video video) {
-        CharSequence result = video.getSecondTitleFull();
+        CharSequence result = dropDateLabel(video.getSecondTitleFull());
 
         if (getContext() != null && video.isLive) {
             result = TextUtils.concat( result, " ", Video.TERTIARY_TEXT_DELIM, " ", Utils.color(getContext().getString(R.string.badge_live), ContextCompat.getColor(getContext(), R.color.red)));
@@ -873,15 +898,16 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             result = TextUtils.concat(result, " ", Video.TERTIARY_TEXT_DELIM, " ", video.likeCount, Helpers.NON_BREAKING_SPACE, Helpers.THUMB_UP); // color of thumb cannot be changed
         }
 
-        if (getContext() != null && video.dislikeCount != null) {
-            result = TextUtils.concat(result, " ", Video.TERTIARY_TEXT_DELIM, " ", video.dislikeCount, Helpers.NON_BREAKING_SPACE, Helpers.THUMB_DOWN); // color of thumb cannot be changed
-        }
-
-        if (getContext() != null && video.subscriberCount != null) {
-            result = TextUtils.concat(result, " ", Video.TERTIARY_TEXT_DELIM, " ", video.subscriberCount.replace(" ", Helpers.NON_BREAKING_SPACE));
-        }
-
         return result;
+    }
+
+    /** «Дата публикации: 27 дек.» — и без слов видно, что это дата, а строка одна. */
+    private static CharSequence dropDateLabel(CharSequence subtitle) {
+        String[] parts = subtitle.toString().split(Video.TERTIARY_TEXT_DELIM);
+        for (int i = 1; i < parts.length; i++) {
+            parts[i] = parts[i].replaceFirst("^\\s*[^:\\d]{3,30}:\\s+(?=\\d)", " ");
+        }
+        return TextUtils.join(Video.TERTIARY_TEXT_DELIM, parts);
     }
 
     private CharSequence createNextTitle(Video video) {

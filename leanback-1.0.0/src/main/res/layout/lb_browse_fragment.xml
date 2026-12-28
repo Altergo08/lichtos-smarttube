@@ -40,6 +40,13 @@
                 android:layout_height="match_parent" />
 
         </androidx.leanback.widget.BrowseRowsFrameLayout>
+        <!-- Раскрытое меню главное, остальное под ним темнеет -->
+        <View
+            android:id="@+id/rail_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/black"
+            android:visibility="gone" />
         <FrameLayout
             android:id="@+id/browse_headers_dock"
             android:layout_width="wrap_content"

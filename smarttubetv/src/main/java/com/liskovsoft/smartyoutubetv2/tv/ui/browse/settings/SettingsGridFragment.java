@@ -13,7 +13,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
-import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -30,6 +29,7 @@ import java.util.List;
 
 public class SettingsGridFragment extends GridFragment implements SettingsSection {
     private static final String TAG = SettingsGridFragment.class.getSimpleName();
+    private final SettingsCardPresenter mCardPresenter = new SettingsCardPresenter();
     private ArrayObjectAdapter mSettingsAdapter;
     private BrowsePresenter mMainPresenter;
     private UriBackgroundManager mBackgroundManager;
@@ -70,13 +70,13 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
 
     private void setupAdapter() {
         VerticalGridPresenter presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
-        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        // Плитка сама рисует круглые углы, а обрезка по ним съела бы свет вокруг выбранной
+        presenter.enableChildRoundedCorners(false);
         presenter.setNumberOfColumns(GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width));
         setGridPresenter(presenter);
 
         if (mSettingsAdapter == null) {
-            SettingsCardPresenter gridPresenter = new SettingsCardPresenter();
-            mSettingsAdapter = new ArrayObjectAdapter(gridPresenter);
+            mSettingsAdapter = new ArrayObjectAdapter(mCardPresenter);
             setAdapter(mSettingsAdapter);
         }
     }
@@ -108,14 +108,11 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
         clear();
 
         if (group != null) {
+            mCardPresenter.setItems(group.getItems());
             for (SettingsItem item : group.getItems()) {
                 mSettingsAdapter.add(item);
             }
         }
-    }
-
-    private MainUIData getMainUIData() {
-        return MainUIData.instance(getContext());
     }
 
     private GeneralData getGeneralData() {

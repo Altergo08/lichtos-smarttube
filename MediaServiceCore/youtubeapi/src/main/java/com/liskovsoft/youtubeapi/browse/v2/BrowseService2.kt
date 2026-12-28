@@ -20,6 +20,11 @@ private const val POPULAR_ROWS = 3
 internal open class BrowseService2 {
     private val mBrowseApi = RetrofitHelper.create(BrowseApi::class.java)
 
+    /** Готовит разбор ответа, в сеть не ходит. Первый раз это долго, а до первой ленты время как раз есть. */
+    fun warmUp() {
+        mBrowseApi.getBrowseResultTV("")
+    }
+
     //fun getHome(): List<MediaGroup?>? {
     //    val home = getBrowseRows(BrowseApiHelper.getHomeQueryWeb(), MediaGroup.TYPE_HOME)
     //    return if (home?.size ?: 0 < 5) listOfNotNull(home, getRecommended()).flatten() else home

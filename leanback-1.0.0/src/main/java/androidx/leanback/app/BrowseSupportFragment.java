@@ -1145,6 +1145,11 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                     && mMainFragment.getView().requestFocus(direction, previouslyFocusedRect)) {
                 return true;
             }
+            // При запуске раздела ещё нет, и выделение досталось бы шапке или свёрнутому меню,
+            // а меню от этого раскрывается. Раздел появится и возьмёт его сам
+            if (mCanShowHeaders && !mShowingHeaders && (mMainFragment == null || mMainFragment.getView() == null)) {
+                return true;
+            }
             return getTitleView() != null
                     && getTitleView().requestFocus(direction, previouslyFocusedRect);
         }

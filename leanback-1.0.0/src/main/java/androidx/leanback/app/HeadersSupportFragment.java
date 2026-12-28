@@ -16,10 +16,6 @@ package androidx.leanback.app;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.view.View.OnLayoutChangeListener;
@@ -37,6 +33,7 @@ import androidx.leanback.widget.FocusHighlightHelper;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.ItemBridgeAdapter;
 import androidx.leanback.widget.PresenterSelector;
+import androidx.leanback.widget.RailPanel;
 import androidx.leanback.widget.RailRow;
 import androidx.leanback.widget.Row;
 import androidx.leanback.widget.RowHeaderPresenter;
@@ -88,6 +85,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     private boolean mHeadersGone = false;
     private int mBackgroundColor;
     private boolean mBackgroundColorSet;
+    private static final float DIM = 0.55f;
     private float mOpenness = 1f;
     private ValueAnimator mOpening;
 
@@ -175,6 +173,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         if (listView == null) {
             return;
         }
+        ((RailPanel) view.findViewById(R.id.rail_panel)).clip(listView);
         listView.addOnChildAttachStateChangeListener(
                 new RecyclerView.OnChildAttachStateChangeListener() {
             @Override
@@ -186,14 +185,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
             public void onChildViewDetachedFromWindow(@NonNull View child) {
             }
         });
-        if (mBackgroundColorSet) {
-            fillRail(mBackgroundColor);
-        } else {
-            Drawable d = listView.getBackground();
-            if (d instanceof ColorDrawable) {
-                updateFadingEdgeToBrandColor(((ColorDrawable) d).getColor());
-            }
-        }
+        listView.setBackground(null); // фон у меню свой, RailPanel
         updateListViewVisibility();
     }
 
@@ -246,6 +238,22 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         }
         for (int i = 0; i < listView.getChildCount(); i++) {
             updateRailRow(listView, listView.getChildAt(i));
+        }
+        ((RailPanel) getView().findViewById(R.id.rail_panel)).setOpenness(mOpenness);
+        dimContent();
+    }
+
+    /** Под раскрытым меню темнеет всё остальное. */
+    private void dimContent() {
+        View root = getView().getRootView();
+        View scrim = root.findViewById(R.id.rail_scrim);
+        if (scrim != null) {
+            scrim.setAlpha(DIM * mOpenness);
+            scrim.setVisibility(mOpenness > 0 ? View.VISIBLE : View.GONE);
+        }
+        View title = root.findViewById(R.id.browse_title_group);
+        if (title != null) {
+            title.setAlpha(1 - DIM * mOpenness);
         }
     }
 
@@ -324,23 +332,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         mBackgroundColorSet = true;
 
         if (getVerticalGridView() != null) {
-            fillRail(mBackgroundColor);
-        }
-    }
-
-    private void fillRail(int color) {
-        getVerticalGridView().setBackground(null);
-        getView().findViewById(R.id.rail_fill).setBackgroundColor(color);
-        updateFadingEdgeToBrandColor(color);
-    }
-
-    private void updateFadingEdgeToBrandColor(int backgroundColor) {
-        View fadingView = getView().findViewById(R.id.fade_out_edge);
-        Drawable background = fadingView.getBackground();
-        if (background instanceof GradientDrawable) {
-            background.mutate();
-            ((GradientDrawable) background).setColors(
-                    new int[] {backgroundColor, backgroundColor & 0xFFFFFF});
+            getVerticalGridView().setBackground(null);
         }
     }
 

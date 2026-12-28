@@ -215,6 +215,46 @@ public class VideoGroupObjectAdapter extends ObjectAdapter {
         notifyOtherAdapters(group, TYPE_SYNC);
     }
 
+    /** Свежая группа на место прошлой. Карточки, которые не изменились, не мигают. */
+    public void refresh(VideoGroup group) {
+        List<Video> old = new ArrayList<>(mVideoItems);
+
+        mVideoItems.clear();
+        mVideoItems.addAll(group.getVideos());
+        mVideoGroups.clear();
+        mVideoGroups.add(group);
+
+        int common = Math.min(old.size(), mVideoItems.size());
+
+        for (int i = 0; i < common; i++) {
+            Video before = old.get(i);
+            Video after = mVideoItems.get(i);
+            if (before == after) {
+                continue;
+            }
+            if (before.equals(after)) {
+                notifyItemRangeChanged(i, 1, group);
+            } else {
+                notifyItemRangeChanged(i, 1);
+            }
+        }
+
+        if (old.size() > common) {
+            notifyItemRangeRemoved(common, old.size() - common);
+        } else if (mVideoItems.size() > common) {
+            notifyItemRangeInserted(common, mVideoItems.size() - common);
+        }
+    }
+
+    /** Перерисовывает на месте карточки этих роликов. */
+    public void redraw(VideoGroup group) {
+        for (int i = 0; i < mVideoItems.size(); i++) {
+            if (group.contains(mVideoItems.get(i))) {
+                notifyItemRangeChanged(i, 1, group);
+            }
+        }
+    }
+
     public boolean isEmpty() {
         return size() == 0;
     }

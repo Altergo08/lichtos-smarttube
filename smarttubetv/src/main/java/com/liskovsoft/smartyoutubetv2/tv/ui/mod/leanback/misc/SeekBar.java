@@ -17,12 +17,16 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc;
 
 import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build.VERSION;
 import android.os.Bundle;
@@ -33,11 +37,14 @@ import android.view.View;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import androidx.annotation.RestrictTo;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.leanback.R;
+import androidx.leanback.widget.Halo;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP;
@@ -68,35 +75,55 @@ public final class SeekBar extends View {
         public abstract boolean onAccessibilitySeekProgress(int progress);
     }
 
-    private static class SeekBarRectangle {
-        public final RectF rect = new RectF();
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** Цветной отрезок поверх полосы, в долях её длины. */
+    private static class Span {
+        private final float start;
+        private final float end;
+        private final int color;
+
+        private Span(float start, float end, int color) {
+            this.start = start;
+            this.end = end;
+            this.color = color;
+        }
     }
 
-    private final RectF mProgressRect = new RectF();
-    private final RectF mSecondProgressRect = new RectF();
-    private final RectF mBackgroundRect = new RectF();
-    private final Paint mSecondProgressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mProgressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mKnobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mPlayedPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Halo mHalo = new Halo();
+    private final Matrix mShade = new Matrix();
+    private final Rect mWaveSource = new Rect();
+    private final RectF mWavePlace = new RectF();
+    private final int mPlayedFrom;
+    private final int mPlayedTo;
+    private final int mRestColor;
+    private final int mHandleColor;
+    private final int mHaloColor;
+    private final float mHaloSpread;
+    private final float mThickness;
+    private final float mFocusedThickness;
+    private final float mHandleWidth;
+    private final float mHandleHeight;
+    private final float mFocusedHandleHeight;
+    private final float mHandleGap;
+    private final float mChapterGap;
 
     private int mProgress;
     private int mSecondProgress;
     private int mMax;
-    private int mKnobx;
+    private int mBufferColor;
 
-    private int mActiveRadius;
-    private int mBarHeight;
-    private int mActiveBarHeight;
-    private final List<SeekBarRectangle> mSeekBarRectangles = new ArrayList<>();
+    private final List<Span> mSpans = new ArrayList<>();
+    private final List<Float> mGaps = new ArrayList<>();
 
     private AccessibilitySeekListener mAccessibilitySeekListener;
 
     private static final int FLAT_MS = 300;
     private static final int WAVE_MS = 1200;
+    private static final int NO_COLOR = 0;
     private final Path mWave = new Path();
-    private final Paint mWavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** Готовая волна во всю полосу: в кадре только сдвигается, иначе видеочип чертил бы её заново. */
+    private Bitmap mWaveStrip;
     private final float mWaveLength;
     private final float mWaveSwing;
     private boolean mPlaying;
@@ -113,21 +140,24 @@ public final class SeekBar extends View {
     public SeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        mBackgroundPaint.setColor(0x40FFFFFF);
-        mSecondProgressPaint.setColor(Color.LTGRAY);
-        mProgressPaint.setColor(Color.RED);
-        mKnobPaint.setColor(Color.WHITE);
-        mBarHeight = context.getResources().getDimensionPixelSize(
-                R.dimen.lb_playback_transport_progressbar_bar_height);
-        mActiveBarHeight = context.getResources().getDimensionPixelSize(
-                R.dimen.lb_playback_transport_progressbar_active_bar_height);
-        mActiveRadius = context.getResources().getDimensionPixelSize(
-                R.dimen.lb_playback_transport_progressbar_active_radius);
-        float density = context.getResources().getDisplayMetrics().density;
-        mWaveLength = 34 * density;
-        mWaveSwing = 3 * density;
-        mWavePaint.setStyle(Paint.Style.STROKE);
-        mWavePaint.setStrokeCap(Paint.Cap.ROUND);
+        Resources res = getResources();
+        mPlayedFrom = ContextCompat.getColor(context, R.color.accent_from);
+        mPlayedTo = ContextCompat.getColor(context, R.color.accent_to);
+        mRestColor = ContextCompat.getColor(context, R.color.player_rest);
+        mHandleColor = ContextCompat.getColor(context, R.color.white);
+        mHaloColor = ContextCompat.getColor(context, R.color.rail_halo);
+        mHaloSpread = res.getDimension(R.dimen.player_button_halo);
+        mThickness = res.getDimension(R.dimen.player_line);
+        mFocusedThickness = res.getDimension(R.dimen.player_line_focused);
+        mHandleWidth = res.getDimension(R.dimen.player_handle_width);
+        mHandleHeight = res.getDimension(R.dimen.player_handle_height);
+        mFocusedHandleHeight = res.getDimension(R.dimen.player_handle_height_focused);
+        mHandleGap = res.getDimension(R.dimen.player_handle_gap);
+        mChapterGap = res.getDimension(R.dimen.player_chapter_gap);
+        mWaveLength = res.getDimension(R.dimen.player_wave_length);
+        mWaveSwing = res.getDimension(R.dimen.player_wave_swing);
+        mPlayedPaint.setStrokeCap(Paint.Cap.ROUND);
+        mPlayedPaint.setShader(new LinearGradient(0, 0, 1, 0, mPlayedFrom, mPlayedTo, Shader.TileMode.CLAMP));
     }
 
     /** Пока видео идёт, пройденная часть полосы бежит волной, на паузе распрямляется. */
@@ -164,98 +194,172 @@ public final class SeekBar extends View {
         return getAlpha() > 0;
     }
 
-    private void drawProgress(Canvas canvas, int radius) {
+    private float getThickness() {
+        return isFocused() ? mFocusedThickness : mThickness;
+    }
+
+    /** Концы полосы не прижаты к краям: иначе ручку в начале и в конце срезало бы. */
+    private float toX(float part) {
+        float edge = mHandleWidth / 2;
+        return edge + part * (getWidth() - 2 * edge);
+    }
+
+    public float getHandleX() {
+        return toX(mMax > 0 ? mProgress / (float) mMax : 0);
+    }
+
+    private void drawPlayed(Canvas canvas, float end) {
+        float half = getThickness() / 2;
+        float middle = getHeight() / 2f;
         long now = SystemClock.uptimeMillis();
         float turn = Math.min(1, (now - mPlayingChangedMs) / (float) FLAT_MS);
         float swing = mWaveSwing * (mPlaying ? turn : 1 - turn);
-        if (swing == 0 && !mPlaying) {
-            canvas.drawRoundRect(mProgressRect, radius, radius, mProgressPaint);
+        if (end > 0) {
+            mShade.setScale(end, 1);
+            mPlayedPaint.getShader().setLocalMatrix(mShade);
+            if (swing == 0) {
+                mPlayedPaint.setStyle(Paint.Style.FILL);
+                canvas.drawRoundRect(0, middle - half, end, middle + half, half, half, mPlayedPaint);
+            } else {
+                float phase = (1 - now % WAVE_MS / (float) WAVE_MS) * mWaveLength; // бежит вперёд, как видео
+                if (swing == mWaveSwing) {
+                    drawStrip(canvas, phase, end, middle);
+                } else {
+                    drawCurve(canvas, phase, end, middle, swing);
+                }
+                // Обрезанные края волны закругляются так же, как концы полосы
+                mPlayedPaint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(half, waveAt(half + phase, swing) + middle, half, mPlayedPaint);
+                canvas.drawCircle(end - half, waveAt(end - half + phase, swing) + middle, half, mPlayedPaint);
+            }
+        }
+        if (swing > 0 || mPlaying) {
+            // Под скрытой панелью волна спит: иначе она занимала бы процессор весь фильм
+            mAsleep = !isSeen();
+            if (!mAsleep) {
+                postInvalidateOnAnimation();
+            }
+        }
+    }
+
+    /** Высота волны над серединой полосы. */
+    private float waveAt(float x, float swing) {
+        float half = mWaveLength / 2;
+        float turn = x / half;
+        float part = turn - (float) Math.floor(turn);
+        return (((int) Math.floor(turn) & 1) == 0 ? 1 : -1) * swing * 4 * part * (1 - part);
+    }
+
+    private void drawStrip(Canvas canvas, float phase, float end, float middle) {
+        float half = getThickness() / 2;
+        if (mWaveStrip == null) {
+            mWaveStrip = Bitmap.createBitmap((int) (getWidth() + 2 * mWaveLength), getHeight(), Bitmap.Config.ALPHA_8);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(getThickness());
+            fillWave(0, mWaveStrip.getWidth(), middle, mWaveSwing);
+            new Canvas(mWaveStrip).drawPath(mWave, paint);
+        }
+        int from = (int) (half + phase);
+        float shift = half + phase - from;
+        int width = (int) Math.ceil(end - 2 * half);
+        if (width <= 0) {
             return;
         }
-        float middle = mProgressRect.centerY();
-        float half = mWaveLength / 2;
-        float x = mProgressRect.left - mWaveLength * (1 + now % WAVE_MS / (float) WAVE_MS);
-        mWave.rewind();
-        mWave.moveTo(x, middle);
-        float start = middle;
-        for (int side = 1; x < mProgressRect.right; side = -side) {
-            float part = (mProgressRect.left - x) / half;
-            if (part >= 0 && part < 1) {
-                start = middle + side * swing * 4 * part * (1 - part);
-            }
-            mWave.rQuadTo(half / 2, side * swing * 2, half, 0);
-            x += half;
-        }
-        mWavePaint.setColor(mProgressPaint.getColor());
-        mWavePaint.setStrokeWidth(mProgressRect.height());
+        mWaveSource.set(from, 0, from + width + 1, mWaveStrip.getHeight());
+        mWavePlace.set(half - shift, 0, half - shift + width + 1, getHeight());
         int saved = canvas.save();
-        canvas.clipRect(mProgressRect.left, 0, mProgressRect.right, getHeight());
-        canvas.drawPath(mWave, mWavePaint);
+        canvas.clipRect(half, 0, end - half, getHeight());
+        canvas.drawBitmap(mWaveStrip, mWaveSource, mWavePlace, mPlayedPaint);
         canvas.restoreToCount(saved);
-        // Обрезанный край волны закругляется так же, как концы полосы
-        canvas.drawCircle(mProgressRect.left, start, mProgressRect.height() / 2, mProgressPaint);
-        // Под скрытой панелью волна спит: иначе она занимала бы процессор весь фильм
-        mAsleep = !isSeen();
-        if (!mAsleep) {
-            postInvalidateOnAnimation();
+    }
+
+    private void drawCurve(Canvas canvas, float phase, float end, float middle, float swing) {
+        float half = getThickness() / 2;
+        fillWave(-phase, end, middle, swing);
+        mPlayedPaint.setStyle(Paint.Style.STROKE);
+        mPlayedPaint.setStrokeWidth(getThickness());
+        int saved = canvas.save();
+        canvas.clipRect(half, 0, end - half, getHeight());
+        canvas.drawPath(mWave, mPlayedPaint);
+        canvas.restoreToCount(saved);
+    }
+
+    private void fillWave(float from, float to, float middle, float swing) {
+        float half = mWaveLength / 2;
+        mWave.rewind();
+        mWave.moveTo(from, middle);
+        for (int side = 1; from < to; side = -side) {
+            mWave.rQuadTo(half / 2, side * swing * 2, half, 0);
+            from += half;
         }
     }
 
-    /**
-     * Set radius in pixels for thumb when SeekBar is focused.
-     */
-    public void setActiveRadius(int radius) {
-        mActiveRadius = radius;
-        calculate();
+    /** Непройденная часть, разрезанная по главам. */
+    private void drawRest(Canvas canvas, float start) {
+        float from = start;
+        for (float gap : mGaps) {
+            float x = toX(gap);
+            if (x - mChapterGap / 2 > from) {
+                drawRestPart(canvas, from, x - mChapterGap / 2);
+            }
+            from = Math.max(from, x + mChapterGap / 2);
+        }
+        drawRestPart(canvas, from, getWidth());
     }
 
-    /**
-     * Set horizontal bar height in pixels when SeekBar is not focused.
-     */
-    public void setBarHeight(int barHeight) {
-        mBarHeight = barHeight;
-        calculate();
-    }
-
-    /**
-     * Set horizontal bar height in pixels when SeekBar is focused.
-     */
-    public void setActiveBarHeight(int activeBarHeight) {
-        mActiveBarHeight = activeBarHeight;
-        calculate();
+    private void drawRestPart(Canvas canvas, float from, float to) {
+        if (to <= from) {
+            return;
+        }
+        float half = getThickness() / 2;
+        float middle = getHeight() / 2f;
+        mPaint.setColor(mRestColor);
+        canvas.drawRoundRect(from, middle - half, to, middle + half, half, half, mPaint);
+        float loaded = Math.min(to, mMax > 0 ? toX(mSecondProgress / (float) mMax) : 0);
+        if (loaded > from + 6 * half) {
+            mPaint.setColor(mBufferColor);
+            canvas.drawRoundRect(from, middle - half, loaded, middle + half, half, half, mPaint);
+        }
     }
 
     @Override
     protected void onFocusChanged(boolean gainFocus,
             int direction, Rect previouslyFocusedRect) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
-        calculate();
-        //calculateSegments();
+        mWaveStrip = null;
+        invalidate();
     }
 
     @Override
     protected void onSizeChanged(final int w, final int h, final int oldw, final int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        calculate();
+        mWaveStrip = null;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
-        // Под волной фона нет, иначе она сливается с прямой полосой
-        canvas.drawRoundRect(mProgressRect.right, mBackgroundRect.top, mBackgroundRect.right,
-                mBackgroundRect.bottom, radius, radius, mBackgroundPaint);
-        if (mSecondProgressRect.right > mSecondProgressRect.left) {
-            canvas.drawRoundRect(mSecondProgressRect, radius, radius, mSecondProgressPaint);
-        }
-        drawProgress(canvas, radius);
+        float middle = getHeight() / 2f;
+        float x = getHandleX();
+        float reach = mHandleWidth / 2 + mHandleGap;
+        drawRest(canvas, x + reach);
+        drawPlayed(canvas, x - reach);
 
-        for (SeekBarRectangle rectangle : mSeekBarRectangles) {
-            canvas.drawRoundRect(rectangle.rect, radius, radius, rectangle.paint);
+        float half = getThickness() / 2;
+        for (Span span : mSpans) {
+            mPaint.setColor(span.color);
+            float left = toX(span.start);
+            canvas.drawRoundRect(left, middle - half, Math.max(toX(span.end), left + 2 * half), middle + half,
+                    half, half, mPaint);
         }
 
-        canvas.drawCircle(mKnobx, getHeight() / 2, radius, mKnobPaint);
+        float height = (isFocused() ? mFocusedHandleHeight : mHandleHeight) / 2;
+        float width = mHandleWidth / 2;
+        mHalo.draw(canvas, x - width, middle - height, x + width, middle + height, width, mHaloSpread,
+                isFocused() ? mHaloColor : NO_COLOR);
+        mPaint.setColor(mHandleColor);
+        canvas.drawRoundRect(x - width, middle - height, x + width, middle + height, width, width, mPaint);
     }
 
     /**
@@ -268,7 +372,7 @@ public final class SeekBar extends View {
             progress = 0;
         }
         mProgress = progress;
-        calculate();
+        invalidate();
     }
 
     /**
@@ -281,7 +385,7 @@ public final class SeekBar extends View {
             progress = 0;
         }
         mSecondProgress = progress;
-        calculate();
+        invalidate();
     }
 
     /**
@@ -310,57 +414,14 @@ public final class SeekBar extends View {
      */
     public void setMax(int max) {
         this.mMax = max;
-        calculate();
-    }
-
-    /**
-     * Set color for progress.
-     */
-    public void setProgressColor(int color) {
-        mProgressPaint.setColor(color);
+        invalidate();
     }
 
     /**
      * Set color for second progress which is usually for buffering indication.
      */
     public void setSecondaryProgressColor(int color) {
-        mSecondProgressPaint.setColor(color);
-    }
-
-    /**
-     * Set color for second progress which is usually for buffering indication.
-     */
-    public int getSecondaryProgressColor() {
-        return mSecondProgressPaint.getColor();
-    }
-
-    private void calculate() {
-        final int barHeight = isFocused() ? mActiveBarHeight : mBarHeight;
-
-        final int width = getWidth();
-        final int height = getHeight();
-        final int verticalPadding = (height - barHeight) / 2;
-
-        mBackgroundRect.set(mBarHeight / 2, verticalPadding,
-                width - mBarHeight / 2, height - verticalPadding);
-
-        final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
-        final int progressWidth = width - radius * 2;
-        final float progressPixels = mProgress / (float) mMax * progressWidth;
-        mProgressRect.set(mBarHeight / 2, verticalPadding, mBarHeight / 2 + progressPixels,
-                height - verticalPadding);
-
-        final float secondProgressPixels = mSecondProgress / (float) mMax * progressWidth;
-        mSecondProgressRect.set(mProgressRect.right, verticalPadding,
-                mBarHeight / 2 + secondProgressPixels, height - verticalPadding);
-
-        mKnobx = radius + (int) progressPixels;
-
-        for (SeekBarRectangle seekBarRectangle : mSeekBarRectangles) {
-            seekBarRectangle.rect.set(seekBarRectangle.rect.left, verticalPadding, seekBarRectangle.rect.right, height - verticalPadding);
-        }
-
-        invalidate();
+        mBufferColor = color;
     }
 
     @Override
@@ -385,51 +446,25 @@ public final class SeekBar extends View {
         return super.performAccessibilityAction(action, arguments);
     }
 
+    /** Отрезки добавляются к прежним: главы и спонсорские вставки приходят порознь. */
     public void setSegments(List<SeekBarSegment> segments) {
-        calculateSegments(segments);
-    }
-
-    private void calculateSegments(List<SeekBarSegment> segments) {
         if (segments == null) {
-            mSeekBarRectangles.clear();
-            //invalidate();
-            return;
+            mSpans.clear();
+            mGaps.clear();
+        } else {
+            for (SeekBarSegment segment : segments) {
+                if (segment.endProgress < 0 || segment.startProgress < 0 || segment.startProgress >= 1) {
+                    continue;
+                }
+                if (segment.isGap) {
+                    mGaps.add(segment.startProgress);
+                } else {
+                    mSpans.add(new Span(segment.startProgress, Math.min(1, segment.endProgress), segment.color));
+                }
+            }
+            Collections.sort(mGaps);
         }
-
-        final int barHeight = isFocused() ? mActiveBarHeight : mBarHeight;
-
-        final int width = getWidth();
-        final int height = getHeight();
-        final int verticalPadding = (height - barHeight) / 2;
-
-        //final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
-        //final int progressWidth = width - radius * 2;
-
-        for (SeekBarSegment segment : segments) {
-            if (segment.endProgress < 0 || segment.startProgress < 0 || segment.startProgress >= 1) {
-                continue;
-            }
-
-            if (segment.endProgress > 1) {
-                segment.endProgress = 1;
-            }
-
-            float rightPixels = segment.endProgress * width;
-            float leftPixels = segment.startProgress * width;
-
-            // Bookmark segment (1px width) fix
-            float bookmarkWidth = mBarHeight / 2f;
-            if (rightPixels - leftPixels < bookmarkWidth) {
-                rightPixels += bookmarkWidth;
-            }
-
-            SeekBarRectangle rect = new SeekBarRectangle();
-            rect.rect.set(leftPixels, verticalPadding, rightPixels, height - verticalPadding);
-            rect.paint.setColor(segment.color);
-            mSeekBarRectangles.add(rect);
-        }
-
-        //invalidate();
+        invalidate();
     }
 
     // Touch interceptor

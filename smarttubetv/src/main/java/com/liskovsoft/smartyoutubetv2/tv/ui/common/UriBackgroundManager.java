@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.common;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Handler;
@@ -88,7 +89,8 @@ public class UriBackgroundManager {
     }
 
     public void setDefaultBackground() {
-        mBackgroundManager.setDrawable(mDefaultBackground);
+        // Цвет общий на все экраны: без сброса страница, открытая из плеера, останется чёрной
+        mBackgroundManager.setColor(Color.TRANSPARENT);
     }
 
     public void setBackgroundColor(int color) {

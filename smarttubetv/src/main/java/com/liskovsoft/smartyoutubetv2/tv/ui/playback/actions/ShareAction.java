@@ -16,6 +16,6 @@ public class ShareAction extends Action {
 
         setIcon(uncoloredDrawable);
         setLabel1(context.getString(
-                R.string.share_link));
+                R.string.share_qr_link));
     }
 }

@@ -136,6 +136,8 @@ public class MessageHelpers {
 
         if (messageTextView != null) {
             messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, sTextSize);
+            messageTextView.setTextColor(context.getResources().getColor(R.color.message_text));
+            toast.getView().setBackgroundResource(R.drawable.message_background);
         }
     }
 

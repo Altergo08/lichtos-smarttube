@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/glow_background"
+    android:clipChildren="false"
+    android:gravity="center"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="@dimen/code_text_width"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:orientation="vertical">
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.panel.PanelTitle
+            android:id="@+id/code_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/white"
+            android:textSize="@dimen/code_title" />
+
+        <TextView
+            android:id="@+id/code_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:lineSpacingMultiplier="1.15"
+            android:textColor="@color/player_quiet"
+            android:textSize="@dimen/code_hint" />
+
+        <TextView
+            android:id="@+id/code_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="14dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/white"
+            android:textSize="@dimen/code_value"
+            android:visibility="gone" />
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.panel.PanelRow
+            android:id="@+id/code_main_button"
+            style="@style/PanelRow"
+            android:layout_width="@dimen/code_button_width"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@android:id/title"
+                style="@style/PanelRowTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+        </com.liskovsoft.smartyoutubetv2.tv.ui.widgets.panel.PanelRow>
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.panel.PanelRow
+            android:id="@+id/code_second_button"
+            style="@style/PanelRow"
+            android:layout_width="@dimen/code_button_width"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@android:id/title"
+                style="@style/PanelRowTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1" />
+        </com.liskovsoft.smartyoutubetv2.tv.ui.widgets.panel.PanelRow>
+    </LinearLayout>
+
+    <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.code.QrView
+        android:id="@+id/code_picture"
+        android:layout_width="@dimen/code_picture"
+        android:layout_height="@dimen/code_picture"
+        android:layout_marginStart="@dimen/code_gap"
+        android:visibility="invisible" />
+</LinearLayout>

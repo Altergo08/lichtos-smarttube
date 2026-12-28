@@ -1,9 +1,15 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.LinearLayout.LayoutParams;
+import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import androidx.leanback.media.PlayerAdapter;
 import androidx.leanback.widget.AbstractDetailsDescriptionPresenter;
 import androidx.leanback.widget.PlaybackControlsRow;
@@ -14,6 +20,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.LiveStateProvider;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.PlayerView;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.framedrops.PlaybackBaseControlGlue;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.framedrops.PlaybackTransportControlGlue;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlaybackTransportRowPresenter.TopEdgeFocusListener;
@@ -26,6 +33,7 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         extends PlaybackTransportControlGlue<T> implements TopEdgeFocusListener, PlayerView {
     private String mQualityInfo;
     private Video mVideo;
+    private Drawable mPortrait;
     private LiveStateProvider mLiveStateProvider;
     private WeakReference<PlaybackTransportRowPresenter.ViewHolder> mTransportViewHolder;
     private WeakReference<AbstractDetailsDescriptionPresenter.ViewHolder> mDescriptionViewHolder;
@@ -55,6 +63,7 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
                         PlaybackBaseControlGlue<?> glue = (PlaybackBaseControlGlue<?>) obj;
                         viewHolder.getTitle().setText(glue.getTitle());
                         viewHolder.getSubtitle().setText(glue.getSubtitle());
+                        showPortrait();
                         // MOD: add extra title line
                         //viewHolder.getBody().setText(glue.getBody());
                     }
@@ -79,9 +88,19 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
                         LinearLayout.LayoutParams textParam = new LinearLayout.LayoutParams
                                 (LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
 
-                        viewHolder.getTitle().setLayoutParams(textParam);
-                        viewHolder.getSubtitle().setLayoutParams(textParam);
-                        viewHolder.getBody().setLayoutParams(textParam);
+                        // Справа на этой же высоте время и часы
+                        LinearLayout.LayoutParams metaParam = new LinearLayout.LayoutParams(textParam);
+                        Resources res = getContext().getResources();
+                        metaParam.setMarginEnd(res.getDimensionPixelSize(R.dimen.player_time_width));
+                        viewHolder.getTitle().setLayoutParams(metaParam);
+                        viewHolder.getSubtitle().setLayoutParams(metaParam);
+                        viewHolder.getSubtitle().setGravity(Gravity.CENTER_VERTICAL);
+                        viewHolder.getSubtitle().setSingleLine();
+                        viewHolder.getSubtitle().setEllipsize(TextUtils.TruncateAt.END);
+                        viewHolder.getSubtitle().setMinHeight(res.getDimensionPixelSize(R.dimen.player_meta_height));
+                        viewHolder.getBody().setLayoutParams(metaParam);
+                        viewHolder.getBody().setTextColor(ContextCompat.getColor(getContext(), R.color.accent_from));
+                        viewHolder.getBody().setMaxLines(1);
                     }
                 };
 
@@ -113,11 +132,33 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         return rowPresenter;
     }
 
+    /** Портрет канала перед его именем. */
+    protected void setPortrait(Drawable portrait) {
+        mPortrait = portrait;
+        showPortrait();
+    }
+
+    private void showPortrait() {
+        if (getDescriptionViewHolder() == null) {
+            return;
+        }
+        TextView author = getDescriptionViewHolder().getSubtitle();
+        if (mPortrait != null) {
+            int size = getContext().getResources().getDimensionPixelSize(R.dimen.player_portrait);
+            mPortrait.setBounds(0, 0, size, size);
+            author.setCompoundDrawablePadding(getContext().getResources().getDimensionPixelSize(R.dimen.player_portrait_gap));
+        }
+        author.setCompoundDrawablesRelative(mPortrait, null, null, null);
+    }
+
     @Override
     public void setControlsVisibility(boolean show) {
         super.setControlsVisibility(show);
 
         if (getTransportViewHolder() != null) {
+            if (!show) {
+                getTransportViewHolder().resetLook();
+            }
             getTransportViewHolder().setDateVisibility(show);
         }
     }

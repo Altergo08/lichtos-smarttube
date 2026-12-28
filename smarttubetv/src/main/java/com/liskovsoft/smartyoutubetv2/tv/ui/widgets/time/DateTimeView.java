@@ -10,6 +10,10 @@ import com.liskovsoft.sharedutils.helpers.DateHelper;
 import com.liskovsoft.smartyoutubetv2.common.misc.TickleManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.TickleManager.TickleListener;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 /**
  * Note, same view is used inside player and in as global time view
  */
@@ -60,7 +64,7 @@ public class DateTimeView extends TextView implements TickleListener {
             String time;
 
             if (mIsDateEnabled && !mIsTimeEnabled) {
-                time = DateHelper.getCurrentDateShort();
+                time = new SimpleDateFormat("EE, d MMMM", Locale.getDefault()).format(new Date());
             } else if (!mIsDateEnabled && mIsTimeEnabled) {
                 time = DateHelper.getCurrentTimeShort();
             } else {

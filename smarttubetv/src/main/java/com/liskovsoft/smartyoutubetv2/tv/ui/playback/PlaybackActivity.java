@@ -47,6 +47,14 @@ public class PlaybackActivity extends LeanbackActivity {
         }
     }
 
+    /**
+     * Во время просмотра ролики не выбирают, см. PlayerUIController.onControlsShown
+     */
+    @Override
+    protected boolean isVideoChosenHere() {
+        return false;
+    }
+
     @Override
     protected void initTheme() {
         int playerThemeResId = MainUIData.instance(this).getColorScheme().playerThemeResId;

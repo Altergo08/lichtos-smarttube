@@ -2,7 +2,6 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import android.os.Build.VERSION;
 
-import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaFormat;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
@@ -26,6 +25,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
+import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
 public class VideoLoaderController extends BasePlayerController {
@@ -36,6 +36,7 @@ public class VideoLoaderController extends BasePlayerController {
     private SuggestionsController mSuggestionsController;
     private ErrorFixerController mErrorFixerController;
     private Disposable mFormatInfoAction;
+    private Disposable mEarlyAction;
     private final Runnable mReloadVideo = () -> {
         getMainController().onNewVideo(getVideo());
     };
@@ -90,7 +91,26 @@ public class VideoLoaderController extends BasePlayerController {
             loadVideo(item); // force play immediately even the same video
         } else {
             mPendingVideo = item;
+            askEarly(item);
         }
+    }
+
+    /**
+     * Экран проигрывателя рисуется долго, а ответ YouTube ему до самого конца не нужен. Поэтому спрашиваем сразу по нажатию:
+     * сервис запомнит ответ, и {@link #loadFormatInfo} получит его без ожидания.
+     */
+    private void askEarly(Video item) {
+        RxHelper.disposeActions(mEarlyAction);
+
+        if (item.hasVideo()) {
+            mEarlyAction = RxHelper.execute(observeFormatInfo(item));
+        }
+    }
+
+    private Observable<MediaItemFormatInfo> observeFormatInfo(Video video) {
+        ServiceManager service = YouTubeServiceManager.instance();
+        service.allowRestrictedVideos(!getGeneralData().isChildModeEnabled());
+        return service.getMediaItemService().getFormatInfoObserve(video.videoId);
     }
 
     @Override
@@ -255,10 +275,7 @@ public class VideoLoaderController extends BasePlayerController {
         Utils.post(mShowProgressBar);
         disposeActions();
 
-        ServiceManager service = YouTubeServiceManager.instance();
-        service.allowRestrictedVideos(!getGeneralData().isChildModeEnabled());
-        MediaItemService mediaItemManager = service.getMediaItemService();
-        mFormatInfoAction = mediaItemManager.getFormatInfoObserve(video.videoId)
+        mFormatInfoAction = observeFormatInfo(video)
                 .subscribe(this::processFormatInfo,
                            error -> {
                                getPlayer().showProgressBar(false);

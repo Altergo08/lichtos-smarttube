@@ -14,6 +14,7 @@ import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.youtubeapi.app.PoTokenGate;
 import com.liskovsoft.youtubeapi.app.models.cached.AppInfoCached;
 import com.liskovsoft.youtubeapi.app.models.cached.ClientDataCached;
+import com.liskovsoft.youtubeapi.app.models.cached.TranslationLanguagesCached;
 import com.liskovsoft.youtubeapi.app.playerdata.PlayerExtractorCache;
 import com.liskovsoft.youtubeapi.app.potokencloud.PoTokenResponse;
 import com.liskovsoft.youtubeapi.lounge.models.bind.ScreenIdV2;
@@ -70,6 +71,7 @@ public class MediaServiceData {
     private boolean mIsSabrLiveEnabled;
     private String mKeptAuthHeader;
     private String mKeptTvPoToken;
+    private TranslationLanguagesCached mTranslationLanguages;
 
     private static class MediaServiceCache extends SharedPreferencesBase {
         private static final String PREF_NAME = MediaServiceCache.class.getSimpleName();
@@ -321,6 +323,17 @@ public class MediaServiceData {
         persistData();
     }
 
+    @Nullable
+    public TranslationLanguagesCached getTranslationLanguages() {
+        return mTranslationLanguages;
+    }
+
+    public void setTranslationLanguages(TranslationLanguagesCached languages) {
+        mTranslationLanguages = languages;
+
+        persistData();
+    }
+
     private void restoreData() {
         String data = mGlobalPrefs.getMediaServiceData();
 
@@ -370,6 +383,7 @@ public class MediaServiceData {
         
         mPlayerExtractorCache = Helpers.parseItem(split, 11, PlayerExtractorCache::fromString);
         mTclPlayerExtractorCache = Helpers.parseItem(split, 12, PlayerExtractorCache::fromString);
+        mTranslationLanguages = Helpers.parseItem(split, 13, TranslationLanguagesCached::fromString);
     }
 
     private void persistDataInt() {
@@ -393,7 +407,7 @@ public class MediaServiceData {
 
         mCachedPrefs.setMediaServiceCache(
                 Helpers.mergeData(null, null, null, null, null, null,
-                        null, null, null, null, null, mPlayerExtractorCache, mTclPlayerExtractorCache));
+                        null, null, null, null, null, mPlayerExtractorCache, mTclPlayerExtractorCache, mTranslationLanguages));
     }
 
     public void persistNow() {

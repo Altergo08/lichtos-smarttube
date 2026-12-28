@@ -24,6 +24,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
+import com.liskovsoft.smartyoutubetv2.common.utils.FailureMessage;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import io.reactivex.Observable;
 
@@ -287,7 +288,7 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
         MediaItemService manager = YouTubeMediaItemService.instance();
         Observable<Void> action = manager.removePlaylistObserve(video.playlistId);
         RxHelper.execute(action,
-                (error) -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()),
+                (error) -> FailureMessage.show(getContext(), error),
                 () -> {
                     if (getCallback() != null) {
                         getCallback().onItemAction(getVideo(), VideoMenuCallback.ACTION_REMOVE);
@@ -302,7 +303,7 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
         MediaItemService manager = YouTubeMediaItemService.instance();
         Observable<Void> action = video.mediaItem != null && video.mediaItem.getPlaylistId() != null ? manager.savePlaylistObserve(video.mediaItem) : manager.savePlaylistObserve(video.playlistId);
         RxHelper.execute(action,
-                (error) -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()),
+                (error) -> FailureMessage.show(getContext(), error),
                 () -> MessageHelpers.showMessage(getContext(), getContext().getString(R.string.saved_to_playlists))
         );
     }
@@ -371,7 +372,7 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
                             manager.createPlaylistObserve(newValue, mediaItem);
                     RxHelper.execute(
                             action,
-                            (error) -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()),
+                            (error) -> FailureMessage.show(getContext(), error),
                             () -> {
                                 if (!video.hasVideo()) { // Playlists section
                                     BrowsePresenter.instance(getContext()).refresh();
@@ -500,6 +501,7 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
                                 getContext().getString(R.string.clear_history), () -> {
                                     mServiceManager.clearHistory(getContext(), () -> {
                                         getDialogPresenter().closeDialog();
+                                        presenter.forgetFeed();
                                         presenter.refresh();
                                     });
                         })));

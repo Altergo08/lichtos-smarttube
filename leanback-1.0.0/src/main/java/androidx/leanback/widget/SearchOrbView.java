@@ -129,6 +129,7 @@ public class SearchOrbView extends FrameLayout implements View.OnClickListener {
     }
 
     private final ArgbEvaluator mColorEvaluator = new ArgbEvaluator();
+    private int[] mShade;
 
     private final ValueAnimator.AnimatorUpdateListener mUpdateListener =
             new ValueAnimator.AnimatorUpdateListener() {
@@ -376,8 +377,20 @@ public class SearchOrbView extends FrameLayout implements View.OnClickListener {
 
     void setOrbViewColor(int color) {
         if (mSearchOrbView.getBackground() instanceof GradientDrawable) {
-            ((GradientDrawable) mSearchOrbView.getBackground()).setColor(color);
+            GradientDrawable circle = (GradientDrawable) mSearchOrbView.getBackground();
+            if (mShade != null && color == mColors.color) {
+                circle.setOrientation(GradientDrawable.Orientation.TL_BR);
+                circle.setColors(mShade);
+            } else {
+                circle.setColor(color);
+            }
         }
+    }
+
+    /** Кружок с переходом цвета, пока на нём нет фокуса. */
+    public void setShade(@ColorInt int from, @ColorInt int to) {
+        mShade = new int[] {from, to};
+        paintFocus(hasFocus());
     }
 
     @Override

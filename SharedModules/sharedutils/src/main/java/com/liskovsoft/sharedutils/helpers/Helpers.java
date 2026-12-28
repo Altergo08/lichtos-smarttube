@@ -94,6 +94,8 @@ public final class Helpers {
     private static final String LEGACY_DATA_DELIM = ",";
     private static final String OBJ_DELIM = "&vi;";
     private static final Pattern URL_PREFIX = Pattern.compile("^[a-z.]+://.+$");
+    private static final Pattern WORDS = Pattern.compile("^.*[^\\d\\W]+.*$");
+    private static final Pattern DIGITS = Pattern.compile("^.*[-+]?\\d*\\.?\\d+.*$");
     private static Random sRandom;
     private static Boolean sIsAndroidTVLauncher;
     private static Boolean sIsAmazonFireTVDevice;
@@ -444,19 +446,53 @@ public final class Helpers {
      * Any number, e.g. -1.0, 15
      */
     public static boolean isNumeric(String s) {
-        return s != null && s.matches("^[-+]?\\d*\\.?\\d+$");
+        if (s == null) {
+            return false;
+        }
+
+        int start = skipSign(s);
+        int end = skipDigits(s, start);
+
+        if (end < s.length() && s.charAt(end) == '.') {
+            start = end + 1;
+            end = skipDigits(s, start);
+        }
+
+        return end > start && end == s.length();
     }
 
     public static boolean isInteger(String s) {
-        return s != null && s.matches("^[-+]?\\d+$");
+        if (s == null) {
+            return false;
+        }
+
+        int start = skipSign(s);
+        int end = skipDigits(s, start);
+
+        return end > start && end == s.length();
+    }
+
+    private static int skipSign(String s) {
+        return !s.isEmpty() && (s.charAt(0) == '-' || s.charAt(0) == '+') ? 1 : 0;
+    }
+
+    /**
+     * Без регулярных выражений: числа проверяются у каждой карточки и у каждой настройки, а выражение собиралось заново на каждый вызов.
+     */
+    private static int skipDigits(String s, int pos) {
+        while (pos < s.length() && Character.isDigit(s.charAt(pos))) {
+            pos++;
+        }
+
+        return pos;
     }
 
     public static boolean hasWords(String s) {
-        return s != null && s.matches("^.*[^\\d\\W]+.*$");
+        return s != null && WORDS.matcher(s).matches();
     }
 
     public static boolean hasDigits(String s) {
-        return s != null && s.matches("^.*[-+]?\\d*\\.?\\d+.*$");
+        return s != null && DIGITS.matcher(s).matches();
     }
 
     /**

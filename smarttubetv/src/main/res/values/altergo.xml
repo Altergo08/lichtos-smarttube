@@ -1,15 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="badge_background">#CC100E17</color>
     <dimen name="badge_corner">6dp</dimen>
 
     <!-- Боковое меню -->
     <color name="rail_text">#FFB9B2D0</color>
-    <color name="rail_chosen">#FF2A2349</color>
-    <dimen name="rail_item_width">200dp</dimen>
-    <dimen name="rail_item_height">46dp</dimen>
-    <dimen name="lb_browse_headers_width">232dp</dimen>
+    <color name="rail_chosen">#FF3A2F66</color>
+    <dimen name="rail_item_width">211dp</dimen>
+    <dimen name="rail_item_height">44dp</dimen>
+    <dimen name="rail_inset_closed">4dp</dimen>
+    <dimen name="rail_inset_open">5dp</dimen>
+    <dimen name="rail_circle">29dp</dimen>
+    <dimen name="rail_icon_shift">6dp</dimen>
+    <dimen name="lb_browse_headers_width">252dp</dimen>
+    <dimen name="lb_browse_rows_margin_start">207dp</dimen>
+    <!-- Кружки под значками -->
+    <color name="tone_rose">#FFFF9DB5</color>
+    <color name="tone_sky">#FF8FE3FF</color>
+    <color name="tone_coral">#FFFF8A7A</color>
+    <color name="tone_sun">#FFFFD27A</color>
+    <color name="tone_leaf">#FFA8E6A1</color>
+    <color name="tone_blue">#FF9ECBFF</color>
     <item format="float" name="lb_browse_header_select_scale" type="dimen">1.0</item>
+
+    <color name="rail_parting">#FF3C384E</color>
+    <dimen name="rail_parting_height">24dp</dimen>
+    <dimen name="rail_parting_width">1.5dp</dimen>
+
+    <!-- Колечко обновления и отметка «Новое» -->
+    <color name="accent_from">#FFC9B8FF</color>
+    <color name="accent_to">#FF8FE3FF</color>
+    <color name="accent_text">#FF17123A</color>
+    <dimen name="refresh_ring_size">17dp</dimen>
+    <dimen name="refresh_ring_width">2.5dp</dimen>
+    <dimen name="refresh_ring_gap">11dp</dimen>
 
     <!-- Строка поиска -->
     <dimen name="search_pill_width">240dp</dimen>
@@ -28,11 +52,138 @@
     <dimen name="card_picture_corner">14dp</dimen>
     <dimen name="card_ring_width">3dp</dimen>
     <dimen name="card_ring_gap">2dp</dimen>
+    <color name="card_ring">#FFFFFFFF</color>
+    <!-- Свет вокруг выбранной карточки -->
+    <color name="card_halo">#B04F8DFF</color>
+    <color name="rail_halo">#998F7BFF</color>
+    <color name="player_bar">#D91E1A33</color>
+    <color name="player_icon">#FFE9E4F6</color>
+    <color name="player_rest">#4DFFFFFF</color>
+    <color name="player_quiet">#FFB9C2D6</color>
+    <!-- Панель справа -->
+    <color name="panel">#F2181428</color>
+    <color name="panel_row">#14FFFFFF</color>
+    <color name="panel_value_focused">#FF4D4570</color>
+    <color name="panel_mark">#FF8F7BFF</color>
+    <color name="panel_switch_off">#FF5A6072</color>
+    <dimen name="panel_width">350dp</dimen>
+    <dimen name="panel_margin">20dp</dimen>
+    <dimen name="panel_corner">28dp</dimen>
+    <dimen name="panel_bottom">3dp</dimen>
+    <dimen name="panel_side">18dp</dimen>
+    <dimen name="panel_title">25sp</dimen>
+    <dimen name="panel_title_side">28dp</dimen>
+    <dimen name="panel_title_top">24dp</dimen>
+    <dimen name="panel_title_bottom">10dp</dimen>
+    <dimen name="panel_text">15sp</dimen>
+    <dimen name="panel_row_height">54dp</dimen>
+    <dimen name="panel_row_gap">3dp</dimen>
+    <dimen name="panel_row_side">17dp</dimen>
+    <dimen name="panel_row_corner">7dp</dimen>
+    <dimen name="panel_row_end_corner">22dp</dimen>
+    <dimen name="panel_row_focus_corner">27dp</dimen>
+    <dimen name="panel_row_focus_grow">6dp</dimen>
+    <dimen name="panel_row_text">17sp</dimen>
+    <dimen name="panel_value">15sp</dimen>
+    <dimen name="panel_text_edge">9dp</dimen>
+    <dimen name="panel_mark_gap">12dp</dimen>
+    <dimen name="panel_switch_width">48dp</dimen>
+    <dimen name="panel_switch_height">27dp</dimen>
+    <dimen name="panel_tick_width">26dp</dimen>
+    <dimen name="panel_tick_height">26dp</dimen>
+    <!-- Плитка настроек -->
+    <dimen name="settings_circle">54dp</dimen>
+    <dimen name="settings_icon_inset">13dp</dimen>
+    <!-- Экран с кодом входа -->
+    <dimen name="code_text_width">430dp</dimen>
+    <dimen name="code_button_width">300dp</dimen>
+    <dimen name="code_picture">270dp</dimen>
+    <dimen name="code_gap">64dp</dimen>
+    <dimen name="code_title">34sp</dimen>
+    <dimen name="code_hint">17sp</dimen>
+    <dimen name="code_value">44sp</dimen>
+    <color name="account_from">#FF8FB3</color>
+    <color name="account_to">#C45CFF</color>
+    <dimen name="card_halo">34dp</dimen>
+    <dimen name="rail_halo">16dp</dimen>
+    <dimen name="player_padding_bottom">4dp</dimen>
+    <dimen name="player_info_margin">10dp</dimen>
+    <dimen name="player_seek_height">40dp</dimen>
+    <dimen name="player_line">6.5dp</dimen>
+    <dimen name="player_line_focused">8dp</dimen>
+    <dimen name="player_wave_length">20dp</dimen>
+    <dimen name="player_wave_swing">2.5dp</dimen>
+    <dimen name="player_handle_width">5dp</dimen>
+    <dimen name="player_handle_height">24dp</dimen>
+    <dimen name="player_handle_height_focused">32dp</dimen>
+    <dimen name="player_handle_gap">5dp</dimen>
+    <dimen name="player_chapter_gap">3dp</dimen>
+    <dimen name="player_bar_margin">10dp</dimen>
+    <dimen name="player_bar_height">56dp</dimen>
+    <dimen name="player_bar_edge">4dp</dimen>
+    <dimen name="player_bar_gap">22dp</dimen>
+    <dimen name="player_button_width">48dp</dimen>
+    <dimen name="player_move_width">54dp</dimen>
+    <dimen name="player_main_width">88dp</dimen>
+    <dimen name="player_main_corner">20dp</dimen>
+    <dimen name="player_button_inset">6dp</dimen>
+    <dimen name="player_button_halo">14dp</dimen>
+    <dimen name="player_icon">26dp</dimen>
+    <dimen name="player_text">15sp</dimen>
+    <dimen name="player_text_padding">18dp</dimen>
+    <dimen name="player_note">13sp</dimen>
+    <dimen name="player_time">16sp</dimen>
+    <dimen name="player_time_width">150dp</dimen>
+    <dimen name="player_meta_height">32dp</dimen>
+    <dimen name="player_portrait">30dp</dimen>
+    <dimen name="player_portrait_gap">10dp</dimen>
+    <dimen name="lb_details_description_title_text_size">30sp</dimen>
+    <dimen name="lb_details_description_title_resized_text_size">24sp</dimen>
+    <dimen name="lb_details_description_title_line_spacing">34dp</dimen>
+    <dimen name="lb_details_description_body_text_size">15sp</dimen>
+    <dimen name="lb_details_description_subtitle_text_size">16sp</dimen>
+    <color name="lb_details_description_color">#FFFFFFFF</color>
 
     <dimen name="card_info_height">94dp</dimen>
     <dimen name="lb_basic_card_info_padding_horizontal">2dp</dimen>
     <dimen name="lb_basic_card_info_padding_top">8dp</dimen>
 
+    <!-- Часы в шапке -->
+    <color name="clock_date">#FFB9C2D6</color>
+    <dimen name="pip_title_size">26sp</dimen>
+    <dimen name="pip_title_date_size">13sp</dimen>
+
     <!-- Название ряда -->
     <item name="lb_browse_header_unselect_alpha" type="fraction">75%</item>
+
+    <declare-styleable name="PanelRow">
+        <attr name="standsAlone" format="boolean" />
+    </declare-styleable>
+    <style name="PanelList">
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:paddingStart">@dimen/panel_side</item>
+        <item name="android:paddingEnd">@dimen/panel_side</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">@dimen/panel_side</item>
+        <item name="android:transitionGroup" tools:targetApi="21">true</item>
+        <item name="android:verticalSpacing">@dimen/panel_row_gap</item>
+    </style>
+    <style name="PanelRow">
+        <item name="android:clickable">true</item>
+        <item name="android:descendantFocusability">blocksDescendants</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">@dimen/panel_row_height</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/panel_row_side</item>
+        <item name="android:paddingEnd">@dimen/panel_row_side</item>
+    </style>
+    <style name="PanelRowTitle">
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">4</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textSize">@dimen/panel_row_text</item>
+    </style>
 </resources>

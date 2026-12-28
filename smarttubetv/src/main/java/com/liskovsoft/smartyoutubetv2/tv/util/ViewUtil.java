@@ -178,40 +178,6 @@ public class ViewUtil {
                 .skipMemoryCache(true); // ensure start animation from beginning
     }
 
-    public static void enableTransparentDialog(Context context, View rootView) {
-        if (context == null || rootView == null || VERSION.SDK_INT <= 19) {
-            return;
-        }
-
-        // Usually null. Present only on parent fragment.
-        View mainContainer = rootView.findViewById(R.id.settings_preference_fragment_container);
-        View mainFrame = rootView.findViewById(R.id.main_frame);
-        View itemsContainer = rootView.findViewById(R.id.list);
-        View title = rootView.findViewById(R.id.decor_title_container);
-        int transparent = ContextCompat.getColor(context, R.color.transparent);
-        int semiTransparent = ContextCompat.getColor(context, R.color.semi_grey);
-
-        // Disable shadow outline on parent fragment
-        if (mainContainer instanceof FrameLayout && VERSION.SDK_INT >= 21) {
-            // ViewOutlineProvider: NoClassDefFoundError on API 19
-            mainContainer.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
-        }
-        if (mainFrame instanceof LinearLayout) {
-            mainFrame.setBackgroundColor(transparent);
-        }
-        if (itemsContainer instanceof VerticalGridView) {
-            // Set background for individual buttons in the list.
-            // This is the only way to do this because items haven't been added yet to the container.
-            ((VerticalGridView) itemsContainer).setOnChildLaidOutListener(
-                    (parent, view, position, id) -> view.setBackgroundResource(R.drawable.transparent_dialog_item_bg)
-            );
-        }
-        if (title instanceof FrameLayout) {
-            title.setBackgroundColor(transparent);
-            title.setVisibility(View.GONE);
-        }
-    }
-
     public static void enableLeftDialog(Context context, View rootView) {
         if (context == null || rootView == null || VERSION.SDK_INT <= 19) {
             return;
@@ -222,6 +188,8 @@ public class ViewUtil {
 
         if (mainContainer instanceof FrameLayout) {
             ((FrameLayout.LayoutParams) mainContainer.getLayoutParams()).gravity = Gravity.START;
+            // Затемнение рассчитано на правый край
+            ((View) mainContainer.getParent()).setBackground(null);
         }
     }
 

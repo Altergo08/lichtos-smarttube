@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import android.os.Handler;
+import android.text.TextUtils;
 import android.os.Looper;
 import android.view.KeyEvent;
 
@@ -25,6 +26,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerC
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerUI;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.PlayerButtons;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
@@ -40,12 +42,14 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.common.utils.FailureMessage;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class PlayerUIController extends BasePlayerController {
@@ -119,6 +123,8 @@ public class PlayerUIController extends BasePlayerController {
     public void onControlsShown(boolean shown) {
         disableUiAutoHideTimeout();
 
+        YouTubeServiceManager.instance().keepPlayerReady(shown); // под кнопками лежат ряды с роликами
+
         if (shown) {
             enableUiAutoHideTimeout();
         }
@@ -153,38 +159,39 @@ public class PlayerUIController extends BasePlayerController {
         }
 
         boolean enabled = buttonState == PlayerUI.BUTTON_ON;
+        FormatItem words = CaptionChoice.best(getPlayer().getSubtitleFormats(), getPlayerData().getLastSubtitleFormats());
 
-        // First run
-        if (FormatItem.SUBTITLE_NONE.equals(getPlayerData().getLastSubtitleFormat())) {
-            onSubtitleLongClicked();
+        if (!enabled && words == null) {
+            MessageHelpers.showMessage(getContext(), R.string.subtitles_absent);
             return;
         }
 
-        // Only default in the list
-        if (getPlayer().getSubtitleFormats() == null || getPlayer().getSubtitleFormats().size() == 1) {
-            return;
-        }
+        selectSubtitle(enabled ? FormatItem.SUBTITLE_NONE : words);
+        getPlayer().setButtonState(R.id.lb_control_closed_captioning, enabled ? PlayerUI.BUTTON_OFF : PlayerUI.BUTTON_ON);
+    }
 
-        FormatItem matchedFormat = null;
+    private void selectSubtitle(FormatItem format) {
+        enableSubtitleForChannel(!format.isDefault());
+        getPlayer().setFormat(format);
+        getPlayerData().setFormat(format);
+    }
 
-        for (FormatItem item : getPlayerData().getLastSubtitleFormats()) {
-            if (getPlayer().getSubtitleFormats().contains(item)) {
-                matchedFormat = item;
-                break;
+    private List<OptionItem> createSubtitleOptions() {
+        List<OptionItem> options = new ArrayList<>();
+
+        for (FormatItem format : CaptionChoice.sorted(getPlayer().getSubtitleFormats(), getPlayerData().getLastSubtitleFormats())) {
+            if (!format.isDefault() && TextUtils.isEmpty(format.getLanguage())) {
+                continue; // безымянные субтитры в списке не отличить
             }
+            String title = format.isDefault() ? getContext().getString(R.string.subtitles_disabled)
+                    : SubtitleTrack.isAuto(format.getLanguage())
+                    ? getContext().getString(R.string.subtitle_translated, SubtitleTrack.trimIfAuto(format.getLanguage()))
+                    : format.getLanguage();
+            title = title.substring(0, 1).toUpperCase() + title.substring(1);
+            options.add(UiOptionItem.from(title, option -> selectSubtitle(format), format.isSelected()));
         }
 
-        // Match found
-        if (matchedFormat != null) {
-            FormatItem format = enabled ? FormatItem.SUBTITLE_NONE : matchedFormat;
-            getPlayer().setFormat(format);
-            getPlayerData().setFormat(format);
-            getPlayer().setButtonState(R.id.lb_control_closed_captioning, !FormatItem.SUBTITLE_NONE.equals(matchedFormat) && !enabled ? PlayerUI.BUTTON_ON : PlayerUI.BUTTON_OFF);
-            enableSubtitleForChannel(!enabled);
-        } else {
-            // Match not found
-            onSubtitleLongClicked();
-        }
+        return options;
     }
 
     private void onSubtitleLongClicked() {
@@ -192,46 +199,9 @@ public class PlayerUIController extends BasePlayerController {
             return;
         }
 
-        fitVideoIntoDialog();
-
-        String subtitlesOrigCategoryTitle = getContext().getString(R.string.subtitle_category_title);
-        String subtitlesAutoCategoryTitle = subtitlesOrigCategoryTitle + " (" + getContext().getString(R.string.autogenerated) + ")";
-
         AppDialogPresenter settingsPresenter = getAppDialogPresenter();
 
-        settingsPresenter.appendSingleButton(UiOptionItem.from(subtitlesOrigCategoryTitle, optionItem -> {
-            List<FormatItem> subtitleFormats = getPlayer().getSubtitleFormats();
-            List<FormatItem> subtitleOrigFormats = Helpers.filter(subtitleFormats,
-                    value -> value.isDefault() || !SubtitleTrack.isAuto(value.getLanguage()));
-            reorderSubtitles(subtitleOrigFormats);
-            settingsPresenter.appendRadioCategory(subtitlesOrigCategoryTitle,
-                    UiOptionItem.from(subtitleOrigFormats,
-                            option -> {
-                                FormatItem format = UiOptionItem.toFormat(option);
-                                enableSubtitleForChannel(!format.isDefault());
-                                getPlayer().setFormat(format);
-                                getPlayerData().setFormat(format);
-                            },
-                            getContext().getString(R.string.subtitles_disabled)));
-            settingsPresenter.showDialog();
-        }));
-
-        settingsPresenter.appendSingleButton(UiOptionItem.from(subtitlesAutoCategoryTitle, optionItem -> {
-            List<FormatItem> subtitleFormats = getPlayer().getSubtitleFormats();
-            List<FormatItem> subtitleAutoFormats = Helpers.filter(subtitleFormats,
-                    value -> value.isDefault() || SubtitleTrack.isAuto(value.getLanguage()));
-            reorderSubtitles(subtitleAutoFormats);
-            settingsPresenter.appendRadioCategory(subtitlesAutoCategoryTitle,
-                    UiOptionItem.from(subtitleAutoFormats,
-                            option -> {
-                                FormatItem format = UiOptionItem.toFormat(option);
-                                enableSubtitleForChannel(!format.isDefault());
-                                getPlayer().setFormat(format);
-                                getPlayerData().setFormat(format);
-                            },
-                            getContext().getString(R.string.subtitles_disabled)));
-            settingsPresenter.showDialog();
-        }));
+        settingsPresenter.appendRadioCategory(getContext().getString(R.string.dialog_select_language), createSubtitleOptions());
 
         settingsPresenter.appendSingleSwitch(AppDialogUtil.createSubtitleChannelOption(getContext()));
 
@@ -244,12 +214,10 @@ public class PlayerUIController extends BasePlayerController {
         OptionCategory positionCategory = AppDialogUtil.createSubtitlePositionCategory(getContext());
         settingsPresenter.appendRadioCategory(positionCategory.title, positionCategory.options);
 
-        settingsPresenter.showDialog(subtitlesOrigCategoryTitle, mSetSubtitleButtonState);
+        settingsPresenter.showDialog(getContext().getString(R.string.subtitle_category_title), mSetSubtitleButtonState);
     }
 
     private void onPlaylistAddClicked() {
-        fitVideoIntoDialog();
-
         if (mPlaylistInfos == null) {
             AppDialogUtil.showAddToPlaylistDialog(getContext(), getVideo(),
                     null);
@@ -475,8 +443,6 @@ public class PlayerUIController extends BasePlayerController {
     }
 
     private void onSeekInterval() {
-        fitVideoIntoDialog();
-
         AppDialogPresenter settingsPresenter = getAppDialogPresenter();
 
         AppDialogUtil.appendSeekIntervalDialogItems(getContext(), settingsPresenter, getPlayerData(), true);
@@ -485,8 +451,6 @@ public class PlayerUIController extends BasePlayerController {
     }
 
     private void onVideoInfoClicked() {
-        fitVideoIntoDialog();
-
         if (!mIsMetadataLoaded) {
             MessageHelpers.showMessage(getContext(), R.string.wait_data_loading);
             return;
@@ -509,28 +473,34 @@ public class PlayerUIController extends BasePlayerController {
 
         String title = String.format("%s - %s", video.getTitleFull(), video.getAuthor());
 
-        dialogPresenter.appendLongTextCategory(title, UiOptionItem.from(description));
+        dialogPresenter.appendLongTextCategory(title, UiOptionItem.from(TextUtils.concat(createNumbers(video), description)));
 
         dialogPresenter.showDialog(title);
     }
 
-    private void onShareLink() {
-        fitVideoIntoDialog();
+    /** Всё, что не поместилось в строку под названием. */
+    private CharSequence createNumbers(Video video) {
+        List<String> numbers = new ArrayList<>();
+        numbers.add(Helpers.toString(video.getSecondTitleFull()));
+        if (video.likeCount != null) {
+            numbers.add(video.likeCount + " " + Helpers.THUMB_UP
+                    + (video.dislikeCount != null ? "   " + video.dislikeCount + " " + Helpers.THUMB_DOWN : ""));
+        }
+        numbers.add(video.subscriberCount);
+        numbers.removeAll(Arrays.asList(null, ""));
+        return numbers.isEmpty() ? "" : TextUtils.join("\n", numbers) + "\n\n";
+    }
 
+    /** На приставке ссылку переслать некуда, зато её может снять телефон и открыть с этой же секунды. */
+    private void onShareLink() {
         Video video = getVideo();
 
-        if (video == null) {
+        if (video == null || video.videoId == null || getPlayer() == null) {
             return;
         }
 
-        AppDialogPresenter dialogPresenter = getAppDialogPresenter();
-
-        int positionSec = Utils.toSec(getPlayer().getPositionMs());
-        AppDialogUtil.appendShareLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
-        AppDialogUtil.appendShareQRLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
-        AppDialogUtil.appendShareEmbedLinkDialogItem(getContext(), dialogPresenter, getVideo(), positionSec);
-
-        dialogPresenter.showDialog(getVideo().getTitle());
+        AppDialogUtil.showQrCode(getContext(), getContext().getString(R.string.share_qr_link),
+                Utils.convertToFullVideoUrl(video.videoId, Utils.toSec(getPlayer().getPositionMs())).toString());
     }
 
     private void onSearchClicked() {
@@ -621,6 +591,43 @@ public class PlayerUIController extends BasePlayerController {
             onDislikeClicked(buttonState);
         } else if (buttonId == R.id.action_thumbs_up) {
             onLikeClicked(buttonState);
+        } else if (buttonId == R.id.action_more) {
+            onMoreClicked();
+        }
+    }
+
+    /** Кнопки, которых нет под полосой: здесь у каждой есть название, а не только значок. */
+    private void onMoreClicked() {
+        AppDialogPresenter dialog = getAppDialogPresenter();
+
+        // Про него вспоминают посреди ролика, а не в настройках
+        OptionCategory sleepTimer = AppDialogUtil.createSleepTimerCategory(getContext());
+        dialog.appendRadioCategory(sleepTimer.title, sleepTimer.options);
+
+        for (PlayerButtons.PlayerButton button : PlayerButtons.getRest(getPlayerTweaksData())) {
+            String title = getContext().getString(button.titleResId);
+            if (button.isSwitch) {
+                dialog.appendSingleSwitch(UiOptionItem.from(title, option -> press(button.actionId),
+                        getPlayer().getButtonState(button.actionId) == PlayerUI.BUTTON_ON));
+            } else {
+                dialog.appendSingleButton(UiOptionItem.from(title, option -> {
+                    dialog.closeDialog();
+                    // У повтора короткое нажатие листает режимы вслепую, а долгое показывает список
+                    if (button.actionId == R.id.action_repeat) {
+                        showPlaybackModeDialog();
+                    } else {
+                        press(button.actionId);
+                    }
+                }));
+            }
+        }
+
+        dialog.showDialog(getContext().getString(R.string.action_more));
+    }
+
+    private void press(int buttonId) {
+        if (getPlayer() != null) {
+            getMainController().onButtonClicked(buttonId, getPlayer().getButtonState(buttonId));
         }
     }
 
@@ -1100,29 +1107,6 @@ public class PlayerUIController extends BasePlayerController {
         return nextMode;
     }
 
-    private void reorderSubtitles(List<FormatItem> subtitleFormats) {
-        if (subtitleFormats == null || subtitleFormats.isEmpty()) {
-            return;
-        }
-
-        // Move last format to the top
-        int begin = subtitleFormats.get(0).isDefault() ? 1 : 0;
-        List<FormatItem> topSubtitles = new ArrayList<>();
-        for (FormatItem item : getPlayerData().getLastSubtitleFormats()) {
-            if (item == null || item.getLanguage() == null) { // skip empty formats
-                continue;
-            }
-            int index = 0;
-            while (index != -1) {
-                index = subtitleFormats.indexOf(item);
-                if (index != -1) {
-                    topSubtitles.add(subtitleFormats.remove(index));
-                }
-            }
-        }
-        subtitleFormats.addAll(subtitleFormats.size() < begin ? 0 : begin, topSubtitles);
-    }
-
     private void showNotificationsDialog() {
         if (getPlayer() == null || getVideo() == null || getVideo().notificationStates == null) {
             return;
@@ -1135,7 +1119,7 @@ public class PlayerUIController extends BasePlayerController {
         for (NotificationState item : getVideo().notificationStates) {
             items.add(UiOptionItem.from(item.getTitle(), optionItem -> {
                 if (optionItem.isSelected()) {
-                    MediaServiceManager.instance().setNotificationState(item, error -> MessageHelpers.showMessage(getContext(), error.getLocalizedMessage()));
+                    MediaServiceManager.instance().setNotificationState(item, error -> FailureMessage.show(getContext(), error));
                     getVideo().isSubscribed = true;
                     getPlayer().setButtonState(R.id.action_subscribe, PlayerUI.BUTTON_ON);
                 }

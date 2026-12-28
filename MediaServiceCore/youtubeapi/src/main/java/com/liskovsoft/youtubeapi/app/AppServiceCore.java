@@ -159,6 +159,14 @@ class AppServiceCore {
         getPlayerDataExtractor(client);
     }
 
+    public void preparePlayer(@Nullable AppClient client) {
+        PlayerDataExtractor extractor = getPlayerDataExtractor(client);
+
+        if (extractor != null) {
+            extractor.prepare();
+        }
+    }
+
     protected MediaServiceData getData() {
         return MediaServiceData.instance();
     }

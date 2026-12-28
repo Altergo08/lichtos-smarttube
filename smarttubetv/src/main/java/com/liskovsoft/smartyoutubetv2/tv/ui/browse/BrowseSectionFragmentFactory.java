@@ -23,6 +23,8 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.VideoRowsFragment;
 
 public class BrowseSectionFragmentFactory extends BrowseSupportFragment.FragmentFactory<Fragment> {
     private static final String TAG = BrowseSectionFragmentFactory.class.getSimpleName();
+    private static final int FIRST_DELAY_MS = 30;
+    private static final int DELAY_MS = 100;
     private final OnSectionSelectedListener mSectionSelectedListener;
     private Fragment mCurrentFragment;
     private int mFragmentType = BrowseSection.TYPE_GRID;
@@ -202,6 +204,9 @@ public class BrowseSectionFragmentFactory extends BrowseSupportFragment.Fragment
     }
 
     private void runListeners(Row row) {
+        // Первому разделу ждать нечего, он только пропускает вперёд первый кадр
+        int delayMs = mOnSectionSelected == null ? FIRST_DELAY_MS : DELAY_MS;
+
         Utils.removeCallbacks(mOnSectionSelected);
 
         // give a chance to clear pending updates
@@ -212,6 +217,6 @@ public class BrowseSectionFragmentFactory extends BrowseSupportFragment.Fragment
         };
 
         // Wait till the main fragment changed
-        Utils.postDelayed(mOnSectionSelected, 100);
+        Utils.postDelayed(mOnSectionSelected, delayMs);
     }
 }

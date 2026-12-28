@@ -34,6 +34,7 @@ public class ComplexImageView extends RelativeLayout {
     private FrameLayout mPreviewContainer;
     private ProgressBar mProgressBar;
     private TextView mBadgeText;
+    private View mNewBadge;
     private final GradientDrawable mBadgeShape = new GradientDrawable();
     private ViewGroup mProgressContainer;
     private int mPreviewWidth;
@@ -62,6 +63,7 @@ public class ComplexImageView extends RelativeLayout {
         inflate(getContext(), R.layout.text_badge_image_view, this);
         mMainImage = findViewById(R.id.main_image);
         mBadgeText = findViewById(R.id.extra_text_badge);
+        mNewBadge = findViewById(R.id.new_badge);
         mBadgeShape.setCornerRadius(getResources().getDimension(R.dimen.badge_corner));
         mBadgeText.setBackground(mBadgeShape);
         mProgressBar = findViewById(R.id.clip_progress);
@@ -120,6 +122,10 @@ public class ComplexImageView extends RelativeLayout {
         } else {
             mBadgeText.setVisibility(View.INVISIBLE);
         }
+    }
+
+    public void setNew(boolean isNew) {
+        mNewBadge.setVisibility(isNew ? View.VISIBLE : View.GONE);
     }
 
     public void setBadgeColor(int color) {

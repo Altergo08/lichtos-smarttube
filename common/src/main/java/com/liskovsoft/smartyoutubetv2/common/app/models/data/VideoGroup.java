@@ -31,6 +31,18 @@ public class VideoGroup {
      * Add at the begin of the existing group
      */
     public static final int ACTION_PREPEND = 5;
+    /**
+     * Всё, что сейчас на экране, — прошлая лента: следующие группы встают на её место
+     */
+    public static final int ACTION_OUTDATE = 6;
+    /**
+     * Убрать остатки прошлой ленты, которым не нашлось замены
+     */
+    public static final int ACTION_DROP_OUTDATED = 7;
+    /**
+     * Перерисовать эти ролики, в каком бы ряду они ни стояли
+     */
+    public static final int ACTION_REDRAW = 8;
     private static final String TAG = VideoGroup.class.getSimpleName();
     private int mId;
     private String mTitle;
@@ -40,6 +52,7 @@ public class VideoGroup {
     private int mPosition = -1;
     private int mAction = ACTION_APPEND;
     private int mType = -1;
+    private boolean mIsWhole;
     public boolean isQueue;
 
     public static VideoGroup from(BrowseSection section) {
@@ -120,6 +133,24 @@ public class VideoGroup {
         for (MediaItem item : mediaGroup.getMediaItems()) {
             Video video = Video.from(item);
 
+            videoGroup.add(video);
+        }
+
+        return videoGroup;
+    }
+
+    /** Ряд прошлой ленты: до ответа сети он стоит на месте свежего. */
+    public static VideoGroup from(FeedMemory.Row row, BrowseSection section, int groupPosition) {
+        VideoGroup videoGroup = from(section, groupPosition);
+        videoGroup.mTitle = row.title;
+        videoGroup.mType = row.type;
+        videoGroup.mIsWhole = row.isWhole;
+
+        VideoStateService stateService = VideoStateService.instance(null);
+        for (Video video : row.videos) {
+            if (stateService != null && stateService.getByVideoId(video.videoId) != null) {
+                video.percentWatched = -1; // здешняя отметка о просмотре новее сохранённой
+            }
             videoGroup.add(video);
         }
 
@@ -270,6 +301,11 @@ public class VideoGroup {
         mType = type;
     }
 
+    /** У группы нет продолжения. */
+    public boolean isWhole() {
+        return mMediaGroup != null ? mMediaGroup.getNextPageKey() == null : mIsWhole;
+    }
+
     public String getReloadPageKey() {
         return getMediaGroup() != null ? getMediaGroup().getReloadPageKey() : null;
     }
@@ -344,6 +380,29 @@ public class VideoGroup {
         }
 
         mVideos = mVideos.subList(index, mVideos.size());
+    }
+
+    /**
+     * Ставит вперёд ролики, которые нельзя сдвинуть под пультом. Остальные идут за ними без повторов.
+     */
+    public void putFirst(List<Video> kept) {
+        List<Video> videos = new ArrayList<>();
+
+        for (Video video : kept) {
+            int index = mVideos.indexOf(video);
+            Video fresh = index != -1 ? mVideos.get(index) : video; // сведения о том же ролике уже новее
+            fresh.groupPosition = mPosition;
+            fresh.setGroup(this);
+            videos.add(fresh);
+        }
+
+        for (Video video : mVideos) {
+            if (!kept.contains(video)) {
+                videos.add(video);
+            }
+        }
+
+        mVideos = videos;
     }
 
     /**

@@ -15,7 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AmazonBridge
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
-import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,17 +109,13 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
 
     private void appendLinks(AppDialogPresenter settingsPresenter) {
         OptionItem releasesOption = UiOptionItem.from(getContext().getString(R.string.releases),
-                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.releases_url))));
+                option -> AppDialogUtil.showQrCode(getContext(), getContext().getString(R.string.releases), getContext().getString(R.string.releases_url)));
 
         OptionItem sourcesOption = UiOptionItem.from(getContext().getString(R.string.sources),
-                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.sources_url))));
-
-        //OptionItem webSiteOption = UiOptionItem.from(getContext().getString(R.string.web_site),
-        //        option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.web_site_url))));
+                option -> AppDialogUtil.showQrCode(getContext(), getContext().getString(R.string.sources), getContext().getString(R.string.sources_url)));
 
         settingsPresenter.appendSingleButton(releasesOption);
         settingsPresenter.appendSingleButton(sourcesOption);
-        //settingsPresenter.appendSingleButton(webSiteOption);
     }
 
     private void appendDonation(AppDialogPresenter settingsPresenter) {
@@ -130,7 +126,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         for (Entry<String, String> entry : donations.entrySet()) {
             donateOptions.add(UiOptionItem.from(
                     entry.getKey(),
-                    option -> Utils.openLink(getContext(), Utils.toQrCodeLink(entry.getValue()))));
+                    option -> AppDialogUtil.showQrCode(getContext(), entry.getKey(), entry.getValue())));
         }
 
         if (!donateOptions.isEmpty()) {
@@ -169,7 +165,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         for (Entry<String, String> entry : feedback.entrySet()) {
             feedbackOptions.add(UiOptionItem.from(
                     entry.getKey(),
-                    option -> Utils.openLink(getContext(), Utils.toQrCodeLink(entry.getValue()))));
+                    option -> AppDialogUtil.showQrCode(getContext(), entry.getKey(), entry.getValue())));
         }
 
         if (!feedbackOptions.isEmpty()) {

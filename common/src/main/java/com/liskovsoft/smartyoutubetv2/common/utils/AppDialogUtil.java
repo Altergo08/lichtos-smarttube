@@ -44,6 +44,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.smartyoutubetv2.common.utils.qr.QrDrawable;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import com.liskovsoft.youtubeapi.playlist.impl.YouTubePlaylistInfo;
 
@@ -63,6 +64,8 @@ import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
 public class AppDialogUtil {
+    private static final int QR_SIDE_DP = 220;
+    private static final int QR_CORNER_DP = 18;
     private static final String TAG = AppDialogUtil.class.getSimpleName();
     private static final int VIDEO_BUFFER_ID = 134;
     private static final int BACKGROUND_PLAYBACK_ID = 135;
@@ -164,12 +167,19 @@ public class AppDialogUtil {
 
         dialogPresenter.appendSingleButton(
                 UiOptionItem.from(context.getString(R.string.share_qr_link), optionItem -> {
-                    dialogPresenter.closeDialog(); // pause bg video
                     if (video.videoId != null) {
-                        Utils.openLink(context, Utils.toQrCodeLink(
-                                Utils.convertToFullVideoUrl(video.videoId, positionSec == -1 ? Utils.toSec(video.getPositionMs()) : positionSec).toString()));
+                        showQrCode(context, context.getString(R.string.share_qr_link),
+                                Utils.convertToFullVideoUrl(video.videoId, positionSec == -1 ? Utils.toSec(video.getPositionMs()) : positionSec).toString());
                     }
                 }));
+    }
+
+    /** Ссылка для телефона: код в правой панели, а не чужой сайт в браузере. */
+    public static void showQrCode(Context context, String title, String link) {
+        float dp = context.getResources().getDisplayMetrics().density;
+        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+        dialog.appendLongTextCategory(title, UiOptionItem.from(QrDrawable.inText(link, Math.round(QR_SIDE_DP * dp), QR_CORNER_DP * dp)));
+        dialog.showDialog(title);
     }
 
     public static OptionCategory createBackgroundPlaybackCategory(Context context, PlayerData playerData, GeneralData generalData) {
@@ -993,7 +1003,7 @@ public class AppDialogUtil {
             if (FILE_PICKER_REQUEST_CODE == requestCode && resultCode == Activity.RESULT_OK) {
                 String filePath = data.getStringExtra(FilePickerActivity.RESULT_FILE_PATH);
                 RxHelper.execute(mService.importGroupsObserve(new File(filePath)), result -> pinGroups(context, result),
-                        error -> MessageHelpers.showLongMessage(context, error.getMessage()));
+                        error -> FailureMessage.show(context, error));
             }
         });
         return activity;
@@ -1129,7 +1139,7 @@ public class AppDialogUtil {
         }
 
         // Handle error: Maximum playlist size exceeded (> 5000 items)
-        RxHelper.execute(editObserve, error -> MessageHelpers.showLongMessage(context, error.getMessage()));
+        RxHelper.execute(editObserve, error -> FailureMessage.show(context, error));
     }
 
     public static void showPlaylistOrderDialog(Context context, Video video, Runnable onClose) {

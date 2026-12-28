@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.leanback.preference.LeanbackSettingsRootView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_dialog_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/panel_scrim">
+
+    <FrameLayout
+        android:id="@+id/settings_preference_fragment_container"
+        android:layout_width="@dimen/panel_width"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:layout_margin="@dimen/panel_margin"
+        android:background="@drawable/panel_background"
+        android:paddingBottom="@dimen/panel_bottom" />
+</androidx.leanback.preference.LeanbackSettingsRootView>

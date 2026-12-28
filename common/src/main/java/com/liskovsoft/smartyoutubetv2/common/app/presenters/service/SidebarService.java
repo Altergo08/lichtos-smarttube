@@ -11,6 +11,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -25,8 +26,18 @@ public class SidebarService implements ProfileChangeListener {
     private final Map<Integer, Integer> mDefaultSections = new LinkedHashMap<>();
     private final AppPrefs mPrefs;
     private boolean mIsSettingsSectionEnabled;
+    /** Своё уже поднято под «Главную». Второй раз порядок не трогается, даже если человек вернул прежний. */
+    private boolean mIsOwnRaised;
     private int mBootSectionId;
     private final static int RESERVED_ID = 100;
+    /** Порядок, в котором разделы стояли раньше: по нему видно, трогал ли их человек. */
+    private static final int[] FORMER_ORDER = {
+            MediaGroup.TYPE_NOTIFICATIONS, MediaGroup.TYPE_HOME, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_TRENDING,
+            MediaGroup.TYPE_KIDS_HOME, MediaGroup.TYPE_SPORTS, MediaGroup.TYPE_LIVE, MediaGroup.TYPE_GAMING,
+            MediaGroup.TYPE_NEWS, MediaGroup.TYPE_MUSIC, MediaGroup.TYPE_CHANNEL_UPLOADS, MediaGroup.TYPE_SUBSCRIPTIONS,
+            MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_BLOCKED_CHANNELS, MediaGroup.TYPE_USER_PLAYLISTS,
+            MediaGroup.TYPE_MY_VIDEOS, MediaGroup.TYPE_PLAYBACK_QUEUE, MediaGroup.TYPE_SETTINGS
+    };
 
     private SidebarService(Context context) {
         mContext = context.getApplicationContext();
@@ -238,17 +249,17 @@ public class SidebarService implements ProfileChangeListener {
     private void initSections() {
         mDefaultSections.put(R.string.header_notifications, MediaGroup.TYPE_NOTIFICATIONS);
         mDefaultSections.put(R.string.header_home, MediaGroup.TYPE_HOME);
+        mDefaultSections.put(R.string.header_subscriptions, MediaGroup.TYPE_SUBSCRIPTIONS);
+        mDefaultSections.put(R.string.header_history, MediaGroup.TYPE_HISTORY);
         mDefaultSections.put(R.string.header_shorts, MediaGroup.TYPE_SHORTS);
         mDefaultSections.put(R.string.header_trending, MediaGroup.TYPE_TRENDING);
         mDefaultSections.put(R.string.header_kids_home, MediaGroup.TYPE_KIDS_HOME);
         mDefaultSections.put(R.string.header_sports, MediaGroup.TYPE_SPORTS);
-        mDefaultSections.put(R.string.badge_live, MediaGroup.TYPE_LIVE);
+        mDefaultSections.put(R.string.header_live, MediaGroup.TYPE_LIVE);
         mDefaultSections.put(R.string.header_gaming, MediaGroup.TYPE_GAMING);
         mDefaultSections.put(R.string.header_news, MediaGroup.TYPE_NEWS);
         mDefaultSections.put(R.string.header_music, MediaGroup.TYPE_MUSIC);
         mDefaultSections.put(R.string.header_channels, MediaGroup.TYPE_CHANNEL_UPLOADS);
-        mDefaultSections.put(R.string.header_subscriptions, MediaGroup.TYPE_SUBSCRIPTIONS);
-        mDefaultSections.put(R.string.header_history, MediaGroup.TYPE_HISTORY);
         mDefaultSections.put(R.string.header_blocked_channels, MediaGroup.TYPE_BLOCKED_CHANNELS);
         mDefaultSections.put(R.string.header_playlists, MediaGroup.TYPE_USER_PLAYLISTS);
         mDefaultSections.put(R.string.my_videos, MediaGroup.TYPE_MY_VIDEOS);
@@ -295,10 +306,12 @@ public class SidebarService implements ProfileChangeListener {
         mPinnedItems = Helpers.parseList(split, 0, Video::fromString);
         mBootSectionId = Helpers.parseInt(split, 1, MediaGroup.TYPE_HOME);
         mIsSettingsSectionEnabled = Helpers.parseBoolean(split, 2, true);
+        mIsOwnRaised = Helpers.parseBoolean(split, 3, false);
 
         transferOldPinnedItems();
 
         if (mPinnedItems.isEmpty()) {
+            mIsOwnRaised = true;
             initPinnedItems();
         }
 
@@ -306,6 +319,41 @@ public class SidebarService implements ProfileChangeListener {
         enableSection(MediaGroup.TYPE_SETTINGS, true);
 
         cleanupPinnedItems();
+
+        if (!mIsOwnRaised) {
+            mIsOwnRaised = true;
+            raiseOwnSections();
+            persistState();
+        }
+    }
+
+    /** Поднимает «Подписки» и «Историю» под «Главную», если человек не переставлял разделы сам. */
+    private void raiseOwnSections() {
+        List<Integer> current = new ArrayList<>();
+        for (Video item : mPinnedItems) {
+            if (item.sectionId != -1) {
+                current.add(item.sectionId);
+            }
+        }
+
+        List<Integer> untouched = new ArrayList<>();
+        for (int sectionId : FORMER_ORDER) {
+            if (current.contains(sectionId)) {
+                untouched.add(sectionId);
+            }
+        }
+
+        if (!current.equals(untouched)) {
+            return;
+        }
+
+        int index = findPinnedItemIndex(MediaGroup.TYPE_HOME) + 1;
+        for (int sectionId : new int[] {MediaGroup.TYPE_SUBSCRIPTIONS, MediaGroup.TYPE_HISTORY}) {
+            int from = findPinnedItemIndex(sectionId);
+            if (from != -1) {
+                mPinnedItems.add(index++, mPinnedItems.remove(from));
+            }
+        }
     }
 
     private void transferOldPinnedItems() {
@@ -321,7 +369,7 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public void persistState() {
-        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled));
+        mPrefs.setSidebarData(Helpers.mergeData(mPinnedItems, mBootSectionId, mIsSettingsSectionEnabled, mIsOwnRaised));
     }
 
     @Override

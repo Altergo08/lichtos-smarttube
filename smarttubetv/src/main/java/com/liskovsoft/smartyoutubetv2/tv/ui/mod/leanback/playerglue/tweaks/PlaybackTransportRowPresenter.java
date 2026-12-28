@@ -16,6 +16,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Build;
@@ -73,6 +74,9 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
     public interface TopEdgeFocusListener {
         void onTopEdgeFocused();
+
+        /** Во время перемотки видно только полосу и кадр. */
+        void onSeekLookChanged(boolean isSeekLook);
     }
 
     /**
@@ -115,6 +119,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         Object mSelectedItem;
         PlaybackControlsRow.PlayPauseAction mPlayPauseAction;
         int mThumbHeroIndex = -1;
+        int mControlsMode = CONTROLS_MODE_FULL;
 
         Client mSeekClient;
         boolean mInSeek;
@@ -222,9 +227,18 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                     newPos = 0;
                 }
             }
-            double ratio = (double) newPos / mTotalTimeInMs;     // Range: [0, 1]
-            mProgressBar.setProgress((int) (ratio * Integer.MAX_VALUE)); // Could safely cast to int
+            showSeekPosition(newPos);
             mSeekClient.onSeekPositionChanged(newPos);
+        }
+
+        /** Ручка и кадр над ней двигаются вместе. */
+        private void showSeekPosition(long position) {
+            double ratio = (double) position / mTotalTimeInMs;     // Range: [0, 1]
+            mProgressBar.setProgress((int) (ratio * Integer.MAX_VALUE)); // Could safely cast to int
+            Resources res = view.getResources();
+            int edge = mProgressBar.getLeft();
+            mThumbsBar.follow(edge + mProgressBar.getHandleX(), edge,
+                    edge + res.getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_time_width));
         }
 
         /**
@@ -281,8 +295,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                 updateThumbsInSeek(forward ? thumbHeroIndex - 1 : thumbHeroIndex, forward);
             }
 
-            double ratio = (double) newPos / mTotalTimeInMs;     // Range: [0, 1]
-            mProgressBar.setProgress((int) (ratio * Integer.MAX_VALUE)); // Could safely cast to int
+            showSeekPosition(newPos);
             mSeekClient.onSeekPositionChanged(newPos);
         }
 
@@ -432,10 +445,6 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         public ViewHolder(View rootView, Presenter descriptionPresenter) {
             super(rootView);
             mPlayerData = PlayerData.instance(rootView.getContext());
-            // MOD: switch between navigation modes
-            PlayerTweaksData tweaksData = PlayerTweaksData.instance(rootView.getContext());
-            PlaybackTransportRowPresenter.this.mPlaybackControlsPresenter.setSharedFocusEnabled(tweaksData.isSyncRowButtonIndexEnabled());
-            PlaybackTransportRowPresenter.this.mSecondaryControlsPresenter.setSharedFocusEnabled(tweaksData.isSyncRowButtonIndexEnabled());
             mImageView = (ImageView) rootView.findViewById(R.id.image);
             mDescriptionDock = (ViewGroup) rootView.findViewById(R.id.description_dock);
             mCurrentTime = (TextView) rootView.findViewById(R.id.current_time);
@@ -630,6 +639,13 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
         // MOD: seek ui tweaks
         void setControlsMode(int mode) {
+            if (mControlsMode == mode) {
+                return;
+            }
+            mControlsMode = mode;
+            if (mTopEdgeFocusListener != null && mTopEdgeFocusListener.get() != null) {
+                mTopEdgeFocusListener.get().onSeekLookChanged(mode == CONTROLS_MODE_COMPACT);
+            }
             switch (mode) {
                 case CONTROLS_MODE_FULL:
                     mControlsVh.view.setVisibility(View.VISIBLE);
@@ -643,11 +659,11 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                     mThumbsBar.clearThumbBitmaps();
                     break;
                 case CONTROLS_MODE_COMPACT:
-                    mControlsVh.view.setVisibility(View.GONE);
-                    // MOD: use GONE to move previews closer to seek bar
-                    mSecondaryControlsVh.view.setVisibility(View.GONE);
-                    mDescriptionViewHolder.view.setVisibility(View.GONE);
-                    mAdditionalInfo.setVisibility(View.GONE);
+                    // Место за спрятанным остаётся, поэтому полоса стоит как вкопанная
+                    mControlsVh.view.setVisibility(View.INVISIBLE);
+                    mSecondaryControlsVh.view.setVisibility(View.INVISIBLE);
+                    mDescriptionViewHolder.view.setVisibility(View.INVISIBLE);
+                    mAdditionalInfo.setVisibility(View.INVISIBLE);
                     //mTimeInfo.setVisibility(View.GONE);
                     mThumbsBarWrapper.setVisibility(View.VISIBLE);
                     break;
@@ -797,6 +813,13 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
             }
         }
 
+        /** Панель спрятана: в следующий раз она откроется целиком, а не полосой для перемотки. */
+        void resetLook() {
+            if (!mInSeek) {
+                setControlsMode(CONTROLS_MODE_FULL);
+            }
+        }
+
         void setDateVisibility(boolean isVisible) {
             if (mPlayerData.isClockEnabled()) {
                 mDateTime.setVisibility(View.VISIBLE);
@@ -925,10 +948,13 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
         mPlaybackControlsPresenter = new ControlBarPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_control_bar);
         mPlaybackControlsPresenter.setDefaultFocusToMiddle(false);
-        mPlaybackControlsPresenter.setFocusRecovery(true);
-        mSecondaryControlsPresenter = new ControlBarPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_control_bar);
+        // Вниз с полосы всегда на паузу: одна и та же кнопка на одном и том же месте
+        mPlaybackControlsPresenter.setFocusRecovery(false);
+        mPlaybackControlsPresenter.setSharedFocusEnabled(false);
+        mSecondaryControlsPresenter = new ControlBarPresenter(com.liskovsoft.smartyoutubetv2.tv.R.layout.player_bar_wide);
         mSecondaryControlsPresenter.setDefaultFocusToMiddle(false);
-        mSecondaryControlsPresenter.setFocusRecovery(true);
+        mSecondaryControlsPresenter.setFocusRecovery(false);
+        mSecondaryControlsPresenter.setSharedFocusEnabled(false);
 
         mPlaybackControlsPresenter.setOnControlSelectedListener(mOnControlSelectedListener);
         mSecondaryControlsPresenter.setOnControlSelectedListener(mOnControlSelectedListener);
@@ -1052,8 +1078,6 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
     private void initRow(final ViewHolder vh) {
         vh.mControlsVh = (ControlBarPresenter.ViewHolder) mPlaybackControlsPresenter
                 .onCreateViewHolder(vh.mControlsDock);
-        vh.mProgressBar.setProgressColor(mProgressColorSet ? mProgressColor
-                : getDefaultProgressColor(vh.mControlsDock.getContext()));
         vh.mProgressBar.setSecondaryProgressColor(mSecondaryProgressColorSet
                 ? mSecondaryProgressColor
                 : getDefaultSecondaryProgressColor(vh.mControlsDock.getContext()));

@@ -4,31 +4,31 @@ import androidx.annotation.Nullable;
 
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.sharedutils.rx.RxHelper;
+import com.liskovsoft.youtubeapi.app.models.cached.TranslationLanguagesCached;
 import com.liskovsoft.youtubeapi.common.helpers.AppClient;
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
+import com.liskovsoft.googlecommon.common.locale.LocaleManager;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.liskovsoft.youtubeapi.innertube.initialresponse.InitialResponseService;
 import com.liskovsoft.youtubeapi.innertube.ytcfg.YtCfgService;
 import com.liskovsoft.youtubeapi.videoinfo.VideoInfoServiceBase;
 import com.liskovsoft.youtubeapi.videoinfo.models.CaptionTrack;
-import com.liskovsoft.youtubeapi.videoinfo.models.TranslationLanguage;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfoHls;
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfoReel;
-
-import java.util.List;
 
 import retrofit2.Call;
 
 public class VideoInfoService extends VideoInfoServiceBase {
     private static final String TAG = VideoInfoService.class.getSimpleName();
+    private static final long TRANSLATION_LANGUAGES_DELAY_MS = 10_000;
     private static final AppClient IOS_CLIENT = AppClient.VISIONOS;
     private static final AppClient TV_CLIENT = AppClient.TV_DOWNGRADED;
     private static final AppClient WEB_CLIENT = AppClient.WEB_EMBED;
     private static VideoInfoService sInstance;
     private final VideoInfoApi mVideoInfoApi;
     private boolean mUseAuth;
-    private List<TranslationLanguage> mCachedTranslationLanguages;
     private int mTranslationLanguagesAttempts;
     private boolean mIsRestrictedVideosAllowed = true;
 
@@ -190,29 +190,37 @@ public class VideoInfoService extends VideoInfoServiceBase {
         if (needMoreSubtitles(result)) {
             Log.d(TAG, "Enable full list of auto generated subtitles...");
 
-            // The translation languages list is global (same for every video), so fetch it once per session.
-            // Previously a full extra WEB video info request ran before EVERY video whenever the list had < 100
-            // entries, adding seconds to playback start on low-end devices.
-            if (mCachedTranslationLanguages == null && mTranslationLanguagesAttempts < 2) {
-                mTranslationLanguagesAttempts++;
-                mUseAuth = false;
-                VideoInfo webInfo = null;
-                try {
-                    webInfo = getVideoInfoReal(AppClient.WEB_DUMMY, videoId, clickTrackingParams);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-                if (webInfo != null && webInfo.getTranslationLanguages() != null && !webInfo.getTranslationLanguages().isEmpty()) {
-                    mCachedTranslationLanguages = webInfo.getTranslationLanguages();
-                }
-            }
-
-            if (mCachedTranslationLanguages != null) {
-                result.setTranslationLanguages(mCachedTranslationLanguages);
-            }
+            addTranslationLanguages(result, videoId, clickTrackingParams);
         }
 
         mUseAuth = oldUseAuth;
+    }
+
+    /**
+     * Полный список знает только сайт, и это отдельный запрос. Ролик его не ждёт: берётся запомненный, а свежий спрашивается потом,
+     * когда ролик уже идёт.
+     */
+    private void addTranslationLanguages(VideoInfo result, String videoId, String clickTrackingParams) {
+        String uiLanguage = LocaleManager.instance().getLanguage();
+        TranslationLanguagesCached languages = getData().getTranslationLanguages();
+        boolean isKnown = languages != null && languages.isIn(uiLanguage);
+
+        if (isKnown) {
+            result.setTranslationLanguages(languages.getItems());
+        }
+
+        if ((!isKnown || !languages.isFresh()) && mTranslationLanguagesAttempts < 2) {
+            mTranslationLanguagesAttempts++;
+            RxHelper.runAsync(() -> refreshTranslationLanguages(uiLanguage, videoId, clickTrackingParams), TRANSLATION_LANGUAGES_DELAY_MS);
+        }
+    }
+
+    private void refreshTranslationLanguages(String uiLanguage, String videoId, String clickTrackingParams) {
+        VideoInfo webInfo = getVideoInfoReal(AppClient.WEB_DUMMY, videoId, clickTrackingParams);
+
+        if (webInfo != null && webInfo.getTranslationLanguages() != null && !webInfo.getTranslationLanguages().isEmpty()) {
+            getData().setTranslationLanguages(new TranslationLanguagesCached(uiLanguage, webInfo.getTranslationLanguages()));
+        }
     }
 
     private static boolean shouldObtainExtendedFormats(VideoInfo result) {

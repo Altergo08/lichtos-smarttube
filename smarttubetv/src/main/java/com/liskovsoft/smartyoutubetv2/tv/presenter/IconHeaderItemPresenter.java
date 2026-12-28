@@ -29,11 +29,22 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     private static final String TAG = IconHeaderItemPresenter.class.getSimpleName();
     private final int mResId;
     private final String mIconUrl;
+    private final Parting mParting;
     private Drawable mDefaultIcon;
 
+    /** Узнаёт, отделён ли раздел чертой от тех, что ниже. */
+    public interface Parting {
+        boolean isParted();
+    }
+
     public IconHeaderItemPresenter(int resId, String iconUrl) {
+        this(resId, iconUrl, () -> false);
+    }
+
+    public IconHeaderItemPresenter(int resId, String iconUrl, Parting parting) {
         mResId = resId;
         mIconUrl = iconUrl;
+        mParting = parting;
     }
 
     @Override
@@ -61,6 +72,8 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         rootView.setFocusable(true);
 
         ((RailItem) rootView).setTinted(mIconUrl == null);
+        ((RailItem) rootView).setTone(ContextCompat.getColor(rootView.getContext(), getTone()));
+        ((RailItem) rootView).setParted(mParting.isParted());
 
         ImageView iconView = rootView.findViewById(R.id.header_icon);
         if (iconView != null) {
@@ -82,6 +95,23 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         if (label != null) {
             label.setText(headerItem.getName());
         }
+    }
+
+    private int getTone() {
+        if (mResId == R.drawable.icon_subscriptions || mResId == R.drawable.icon_music) {
+            return R.color.tone_rose;
+        } else if (mResId == R.drawable.icon_history || mResId == R.drawable.icon_playlist) {
+            return R.color.tone_sky;
+        } else if (mResId == R.drawable.icon_shorts || mResId == R.drawable.icon_live) {
+            return R.color.tone_coral;
+        } else if (mResId == R.drawable.icon_kids_home || mResId == R.drawable.icon_channels) {
+            return R.color.tone_sun;
+        } else if (mResId == R.drawable.icon_sports || mResId == R.drawable.icon_notification) {
+            return R.color.tone_leaf;
+        } else if (mResId == R.drawable.icon_news || mResId == R.drawable.icon_blocked_channels) {
+            return R.color.tone_blue;
+        }
+        return R.color.accent_from;
     }
 
     @Override

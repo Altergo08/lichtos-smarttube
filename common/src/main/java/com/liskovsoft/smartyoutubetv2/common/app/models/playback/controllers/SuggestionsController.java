@@ -3,7 +3,6 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 import android.text.TextUtils;
 import android.util.Pair;
 
-import androidx.core.content.ContextCompat;
 
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
@@ -271,12 +270,8 @@ public class SuggestionsController extends BasePlayerController {
                 .subscribe(
                         callback::onMetadata,
                         error -> {
-                            // Usual errors here is something with title parsing
-                            String message = error.getMessage();
-                            Log.e(TAG, "loadSuggestions error: %s", message);
-                            if (!Helpers.containsAny(message, "fromNullable result is null")) {
-                                MessageHelpers.showLongMessage(getContext(), "loadSuggestions error: %s", message);
-                            }
+                            // Без рекомендаций ролик всё равно играет, поэтому зрителя не дёргаем
+                            Log.e(TAG, "loadSuggestions error: %s", error.getMessage());
                             error.printStackTrace();
                         }
                 );
@@ -653,7 +648,7 @@ public class SuggestionsController extends BasePlayerController {
             float endRatio = (float) (chapter.getStartTimeMs() + markLengthMs) / getPlayer().getDurationMs(); // Range: [0, 1]
             seekBarSegment.startProgress = startRatio;
             seekBarSegment.endProgress = endRatio;
-            seekBarSegment.color = ContextCompat.getColor(getContext(), R.color.black);
+            seekBarSegment.isGap = true;
             result.add(seekBarSegment);
         }
 

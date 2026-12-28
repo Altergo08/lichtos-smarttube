@@ -10,11 +10,14 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.FeedMemory;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.FreshUploads;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
@@ -41,12 +44,14 @@ import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.NetworkReturn;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -60,6 +65,15 @@ import io.reactivex.disposables.Disposable;
 
 public class BrowsePresenter extends BasePresenter<BrowseView> implements SectionPresenter, VideoGroupPresenter, AccountChangeListener {
     private static final String TAG = BrowsePresenter.class.getSimpleName();
+    /** Разделы, которые открываются с прошлой ленты. Карточкам остальных нужны данные, которых в памяти нет. */
+    private static final List<Integer> REMEMBERED_SECTIONS = Arrays.asList(
+            MediaGroup.TYPE_HOME, MediaGroup.TYPE_SUBSCRIPTIONS, MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_SHORTS,
+            MediaGroup.TYPE_TRENDING, MediaGroup.TYPE_KIDS_HOME, MediaGroup.TYPE_SPORTS, MediaGroup.TYPE_LIVE,
+            MediaGroup.TYPE_GAMING, MediaGroup.TYPE_NEWS, MediaGroup.TYPE_MUSIC);
+    /** «Главная» сначала получает интернет целиком, и только потом спрашиваются новинки подписок. */
+    private static final long UPLOADS_DELAY_MS = 3_000;
+    private static final long UPLOADS_LIFETIME_MS = 15 * 60 * 1_000;
+    private static final long RETRY_MS = 30_000;
     @SuppressLint("StaticFieldLeak")
     private static BrowsePresenter sInstance;
     private final List<BrowseSection> mSections;
@@ -72,7 +86,18 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final AppDataSourceManager mDataSourcePresenter;
     private final BrowseProcessorManager mBrowseProcessor;
     private final List<Disposable> mActions;
-    private final Runnable mRefreshSection = this::refresh;
+    /** Пока едет свежая лента, на экране прошлая. */
+    private boolean mHasPast;
+    private boolean mIsPastWanted = true;
+    private final Runnable mRefreshSection = () -> refresh(!mHasPast); // из меню в прошлую ленту пульт не перескакивает
+    private final Runnable mLearnUploads = this::learnUploads;
+    private Disposable mUploadsAction;
+    private long mUploadsLearnedMs;
+    /** Чья и какая лента сейчас на экране. */
+    private String mShownFeed;
+    /** Хотя бы часть свежей ленты уже показана. */
+    private boolean mHasFresh;
+    private boolean mIsSilenceExplained;
     private BrowseSection mCurrentSection;
     private Video mCurrentVideo;
     private long mLastUpdateTimeMs = -1;
@@ -97,6 +122,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         initSectionMappings();
         updateChannelSorting();
         updatePlaylistsStyle();
+        warmUpFeeds();
     }
 
     public static BrowsePresenter instance(Context context) {
@@ -192,7 +218,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mSectionsMapping.put(MediaGroup.TYPE_TRENDING, new BrowseSection(MediaGroup.TYPE_TRENDING, getContext().getString(R.string.header_trending), BrowseSection.TYPE_ROW, R.drawable.icon_trending));
         mSectionsMapping.put(MediaGroup.TYPE_KIDS_HOME, new BrowseSection(MediaGroup.TYPE_KIDS_HOME, getContext().getString(R.string.header_kids_home), BrowseSection.TYPE_ROW, R.drawable.icon_kids_home));
         mSectionsMapping.put(MediaGroup.TYPE_SPORTS, new BrowseSection(MediaGroup.TYPE_SPORTS, getContext().getString(R.string.header_sports), BrowseSection.TYPE_ROW, R.drawable.icon_sports));
-        mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.badge_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
+        mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.header_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
         mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_playlist));
         mSectionsMapping.put(MediaGroup.TYPE_GAMING, new BrowseSection(MediaGroup.TYPE_GAMING, getContext().getString(R.string.header_gaming), BrowseSection.TYPE_ROW, R.drawable.icon_gaming));
         if (!Helpers.equalsAny(country, "RU", "BY")) {
@@ -410,6 +436,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     public void onViewDestroyed() {
         super.onViewDestroyed();
         disposeActions();
+        disposeUploads();
         saveSelectedItems();
     }
 
@@ -619,8 +646,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
     }
 
+    /** Человек сам попросил обновить: прошлая лента ему не нужна. */
     public void refresh() {
+        mIsPastWanted = false;
         refresh(true);
+        mIsPastWanted = true;
     }
 
     public void refresh(boolean focusOnContent) {
@@ -642,6 +672,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         Log.d(TAG, "Update section %s", mCurrentSection.getTitle());
+        getView().showRefreshing(false);
         updateSection(mCurrentSection);
     }
 
@@ -718,11 +749,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
         
-        getView().showProgressBar(true);
-
         VideoGroup firstGroup = VideoGroup.from(section);
         firstGroup.setAction(VideoGroup.ACTION_REPLACE);
-        getView().updateSection(firstGroup);
+        FeedMemory.Recorder recorder = openFeed(section, firstGroup);
 
         if (groups == null) {
             // No group. Maybe just clear.
@@ -755,7 +784,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
                                 }
 
-                                getView().updateSection(videoGroup);
+                                addFresh(videoGroup, recorder);
                                 mBrowseProcessor.process(videoGroup);
 
                                 continueGroupIfNeeded(videoGroup, false);
@@ -764,7 +793,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         error -> {
                             Log.e(TAG, "updateRowsHeader error: %s", error.getMessage());
                             handleLoadError(error);
-                        }, () -> handleLoadError(null));
+                        }, () -> closeFeed(recorder));
 
         mActions.add(updateAction);
     }
@@ -780,12 +809,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         Log.d(TAG, "updateGridHeader: Start loading section: " + section.getTitle());
 
-        getView().showProgressBar(true);
-
         // Stay on the same group in case of multiple subscribe calls
         VideoGroup baseGroup = VideoGroup.from(section, column);
         baseGroup.setAction(VideoGroup.ACTION_REPLACE);
-        getView().updateSection(baseGroup);
+        FeedMemory.Recorder recorder = openFeed(section, baseGroup);
 
         if (group == null) {
             // No group. Maybe just clear.
@@ -806,7 +833,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
                             appendLocalHistory(videoGroup);
-                            getView().updateSection(videoGroup);
+                            if (section.getId() == MediaGroup.TYPE_SUBSCRIPTIONS && !mHasFresh) {
+                                onUploadsLearned(videoGroup.getVideos(), System.currentTimeMillis());
+                            }
+                            addFresh(videoGroup, recorder);
                             mBrowseProcessor.process(videoGroup);
 
                             continueGroupIfNeeded(videoGroup);
@@ -814,9 +844,201 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                         error -> {
                             Log.e(TAG, "updateGridHeader error: %s", error.getMessage());
                             handleLoadError(error);
-                        }, () -> handleLoadError(null));
+                        }, () -> closeFeed(recorder));
 
         mActions.add(updateAction);
+    }
+
+    /**
+     * Готовит экран к загрузке раздела. Если есть что показать из прошлой ленты, она стоит на экране, пока едет свежая.
+     *
+     * @return запись свежей ленты в память или null, если раздел не запоминается
+     */
+    @Nullable
+    private FeedMemory.Recorder openFeed(BrowseSection section, VideoGroup clean) {
+        mHasPast = false;
+        mHasFresh = false;
+
+        if (section.getType() == BrowseSection.TYPE_MULTI_GRID) { // там две ленты рядом, и правая зависит от выбора в левой
+            mShownFeed = null;
+            getView().showProgressBar(true);
+            getView().updateSection(clean);
+            return null;
+        }
+
+        String profile = getProfileId();
+        String feed = profile + section.getId();
+        boolean isPastWanted = mIsPastWanted && isRemembered(section);
+        mHasPast = isPastWanted && feed.equals(mShownFeed) && !getView().isEmpty();
+        mShownFeed = feed;
+
+        if (!mHasPast) {
+            getView().updateSection(clean);
+            mHasPast = isPastWanted && showPast(profile, section);
+        }
+
+        if (mHasPast) {
+            markFeed(section, VideoGroup.ACTION_OUTDATE);
+        }
+
+        getView().showProgressBar(!mHasPast);
+        getView().showRefreshing(mHasPast);
+
+        return isRemembered(section) ? FeedMemory.instance(getContext()).record(profile, section.getId(), isGrid(section)) : null;
+    }
+
+    private boolean showPast(String profile, BrowseSection section) {
+        FeedMemory.Feed feed = FeedMemory.instance(getContext()).take(profile, section.getId());
+
+        if (feed == null) {
+            return false;
+        }
+
+        boolean isShown = false;
+        int index = 0;
+
+        for (FeedMemory.Row row : feed.rows) {
+            VideoGroup group = VideoGroup.from(row, section, isGrid(section) ? -1 : index++);
+
+            if (!group.isEmpty()) {
+                isShown = true;
+                getView().updateSection(group);
+                mBrowseProcessor.process(group);
+            }
+        }
+
+        return isShown;
+    }
+
+    private void addFresh(VideoGroup group, @Nullable FeedMemory.Recorder recorder) {
+        if (recorder != null) {
+            recorder.add(group); // до показа: экран может добавить в группу карточки прошлой ленты
+        }
+
+        boolean isFirst = !mHasFresh && !group.isEmpty();
+        getView().updateSection(group);
+
+        if (isFirst) {
+            mHasFresh = true;
+            mIsSilenceExplained = false;
+            getView().showRefreshing(false);
+        }
+    }
+
+    private void closeFeed(@Nullable FeedMemory.Recorder recorder) {
+        if (getView() != null && mHasFresh) {
+            markFeed(mCurrentSection, VideoGroup.ACTION_DROP_OUTDATED);
+
+            if (recorder != null) {
+                recorder.save();
+            }
+
+            if (isHomeSection()) {
+                Utils.postDelayed(mLearnUploads, UPLOADS_DELAY_MS);
+            }
+        }
+
+        handleLoadError(null);
+    }
+
+    private void markFeed(BrowseSection section, int action) {
+        VideoGroup mark = VideoGroup.from(section);
+        mark.setAction(action);
+        getView().updateSection(mark);
+    }
+
+    private boolean isRemembered(BrowseSection section) {
+        return REMEMBERED_SECTIONS.contains(section.getId());
+    }
+
+    private static boolean isGrid(BrowseSection section) {
+        return section.getType() != BrowseSection.TYPE_ROW;
+    }
+
+    private String getProfileId() {
+        return AppPrefs.instance(getContext()).getProfileId();
+    }
+
+    /** Лента раздела больше не нужна ни на экране, ни в памяти. */
+    public void forgetFeed() {
+        mShownFeed = null;
+
+        if (mCurrentSection != null) {
+            FeedMemory.instance(getContext()).forget(getProfileId(), mCurrentSection.getId());
+        }
+    }
+
+    @Override
+    protected void removeItem(Video item) {
+        super.removeItem(item);
+        forgetItem(item, false);
+    }
+
+    @Override
+    protected void removeItemAuthor(Video item) {
+        super.removeItemAuthor(item);
+        forgetItem(item, true);
+    }
+
+    private void forgetItem(Video item, boolean wholeAuthor) {
+        if (mCurrentSection != null && isRemembered(mCurrentSection)) {
+            FeedMemory.instance(getContext()).forget(getProfileId(), mCurrentSection.getId(), item, wholeAuthor);
+        }
+    }
+
+    /** Поднимает ленты с диска заранее, начиная с тех, которые откроют первыми. */
+    private void warmUpFeeds() {
+        FeedMemory memory = FeedMemory.instance(getContext());
+        String profile = getProfileId();
+
+        for (int sectionId : REMEMBERED_SECTIONS) {
+            memory.warmUp(profile, sectionId, sectionId != MediaGroup.TYPE_SUBSCRIPTIONS ? null : feed -> Utils.post(() -> {
+                if (mUploadsLearnedMs == 0 && !feed.rows.isEmpty() && profile.equals(getProfileId())) {
+                    showUploads(feed.rows.get(0).videos, feed.savedAtMs);
+                }
+            }));
+        }
+    }
+
+    /** Тихо узнаёт, что вышло на каналах из подписок: для отметки «Новое» и чтобы сами подписки открылись сразу. */
+    private void learnUploads() {
+        if (getView() == null || !isHomeSection() || !getSignInService().isSigned() || RxHelper.isAnyActionRunning(mUploadsAction)
+                || System.currentTimeMillis() - mUploadsLearnedMs < UPLOADS_LIFETIME_MS) {
+            return;
+        }
+
+        FeedMemory.Recorder recorder = FeedMemory.instance(getContext()).record(getProfileId(), MediaGroup.TYPE_SUBSCRIPTIONS, true);
+
+        mUploadsAction = getContentService().getSubscriptionsObserve()
+                .take(1)
+                .subscribe(
+                        mediaGroup -> {
+                            VideoGroup uploads = VideoGroup.from(mediaGroup, mSectionsMapping.get(MediaGroup.TYPE_SUBSCRIPTIONS));
+                            recorder.add(uploads);
+                            recorder.save();
+                            onUploadsLearned(uploads.getVideos(), System.currentTimeMillis());
+                        },
+                        error -> Log.e(TAG, "learnUploads error: %s", error.getMessage()));
+    }
+
+    private void onUploadsLearned(List<Video> uploads, long receivedAtMs) {
+        mUploadsLearnedMs = receivedAtMs;
+        showUploads(uploads, receivedAtMs);
+    }
+
+    private void showUploads(List<Video> uploads, long receivedAtMs) {
+        FreshUploads.learn(uploads, receivedAtMs);
+
+        if (getView() != null && isHomeSection() && !uploads.isEmpty()) {
+            VideoGroup group = VideoGroup.from(new ArrayList<>(uploads));
+            group.setAction(VideoGroup.ACTION_REDRAW);
+            getView().updateSection(group);
+        }
+    }
+
+    private void disposeUploads() {
+        RxHelper.disposeActions(mUploadsAction);
+        Utils.removeCallbacks(mLearnUploads);
     }
 
     private void continueGroup(VideoGroup group) {
@@ -836,6 +1058,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         if (getCurrentSection() != null && mLocalGridMappings.containsKey(getCurrentSection().getId())) {
             Log.d(TAG, "Local grid section doesn't assume a continuation...");
+            return;
+        }
+
+        if (group.getMediaGroup() == null) {
+            Log.d(TAG, "The past feed doesn't assume a continuation...");
             return;
         }
 
@@ -926,7 +1153,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void disposeActions() {
         RxHelper.disposeActions(mActions);
-        Utils.removeCallbacks(mRefreshSection);
+        Utils.removeCallbacks(mRefreshSection, mLearnUploads);
         mLastUpdateTimeMs = -1;
         mBrowseProcessor.dispose();
     }
@@ -1145,6 +1372,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     public void onAccountChanged(Account account) {
         Log.d(TAG, "On account changed");
 
+        disposeUploads();
+        FreshUploads.clear();
+        mUploadsLearnedMs = 0;
+        warmUpFeeds();
+        keepOwnFeeds();
+
         if (getView() == null) {
             return;
         }
@@ -1153,6 +1386,18 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         updateChannelSorting();
         updatePlaylistsStyle();
         updateSections();
+    }
+
+    private void keepOwnFeeds() {
+        List<String> profiles = new ArrayList<>();
+        profiles.add(getProfileId());
+        profiles.add(AppPrefs.getProfileId(null));
+
+        for (Account account : getSignInService().getAccounts()) {
+            profiles.add(AppPrefs.getProfileId(account));
+        }
+
+        FeedMemory.instance(getContext()).keepOnly(profiles);
     }
 
     public Video getCurrentVideo() {
@@ -1192,8 +1437,16 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         }
 
         getView().showProgressBar(false);
+        getView().showRefreshing(false);
 
-        if (getView().isEmpty() || error != null) {
+        if (mHasFresh) { // часть ленты уже на экране, сбой в следующей её не отменяет
+            return;
+        }
+
+        if (mHasPast) {
+            explainSilence(error);
+            retryLater(error);
+        } else if (getView().isEmpty() || error != null) {
             ErrorFragmentData errorFragmentData;
             if (error != null && !Helpers.containsAny(error.getMessage(), "fromNullable result is null")) {
                 errorFragmentData = new CategoryEmptyError(getContext(), error);
@@ -1204,17 +1457,34 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             }
 
             getView().showError(errorFragmentData);
+            retryLater(error);
+        }
+    }
 
-            if (NetworkReturn.isOffline(getContext())) {
-                NetworkReturn.await(getContext(), mRefreshSection);
-                return;
-            }
+    private void retryLater(Throwable error) {
+        if (NetworkReturn.isOffline(getContext())) {
+            NetworkReturn.await(getContext(), mRefreshSection);
+            return;
+        }
 
-            if (Utils.fixRetrofitErrors(getContext(), error)) {
-                return;
-            }
+        if (Utils.fixRetrofitErrors(getContext(), error)) {
+            return;
+        }
 
-            Utils.postDelayed(mRefreshSection, 30_000);
+        Utils.postDelayed(mRefreshSection, RETRY_MS);
+    }
+
+    /** Прошлая лента остаётся на экране, а человек один раз узнаёт почему. */
+    private void explainSilence(Throwable error) {
+        if (error == null || Helpers.containsAny(error.getMessage(), "fromNullable result is null")) {
+            // Лента могла опустеть насовсем, тогда в следующий раз прошлую показывать незачем
+            FeedMemory.instance(getContext()).forget(getProfileId(), mCurrentSection.getId());
+        }
+
+        if (!mIsSilenceExplained) {
+            mIsSilenceExplained = true;
+            MessageHelpers.showLongMessage(getContext(),
+                    NetworkReturn.isOffline(getContext()) ? R.string.msg_offline_past : R.string.msg_silent_past);
         }
     }
 

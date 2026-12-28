@@ -3,9 +3,24 @@
 <resources>
     <!-- Сколько места полоска забирает у содержимого -->
     <dimen name="lb_rail_shift">32dp</dimen>
-    <dimen name="lb_rail_closed_width">80dp</dimen>
-    <dimen name="lb_rail_padding_top">46dp</dimen>
-    <dimen name="lb_rail_padding_bottom">24dp</dimen>
+    <dimen name="lb_rail_closed_width">88dp</dimen>
+    <dimen name="lb_rail_padding_top">6dp</dimen>
+    <dimen name="lb_rail_padding_bottom">6dp</dimen>
+
+    <!-- Нужен только старому HeadersFragment -->
+    <item name="fade_out_edge" type="id" />
+
+    <!-- Капсула под меню -->
+    <color name="lb_rail_panel">#EB1A162C</color>
+    <dimen name="lb_rail_panel_start">18dp</dimen>
+    <dimen name="lb_rail_panel_top">64dp</dimen>
+    <dimen name="lb_rail_panel_bottom">20dp</dimen>
+    <dimen name="lb_rail_panel_closed">48dp</dimen>
+    <dimen name="lb_rail_panel_open">220dp</dimen>
+
+    <!-- Тонкий светлый край у капсул и листов -->
+    <color name="lb_panel_edge">#1FFFFFFF</color>
+    <dimen name="lb_panel_edge">1dp</dimen>
 
     <!-- Строка поиска на своём экране: в покое и под фокусом -->
     <color name="lb_search_bar_rest">#FF1E1A33</color>

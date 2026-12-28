@@ -128,18 +128,6 @@ class PlaybackControlsPresenter extends ControlBarPresenter {
             return mMoreActionsShowing ? mMoreActionsAdapter : mAdapter;
         }
 
-        @Override
-        int getChildMarginFromCenter(Context context, int numControls) {
-            int margin = getControlIconWidth(context);
-            if (numControls < 4) {
-                margin += getChildMarginBiggest(context);
-            } else if (numControls < 6) {
-                margin += getChildMarginBigger(context);
-            } else {
-                margin += getChildMarginDefault(context);
-            }
-            return margin;
-        }
 
         void setTotalTime(long totalTimeMs) {
             if (totalTimeMs <= 0) {
